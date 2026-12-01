@@ -239,6 +239,13 @@ export interface LibmediaPlayerProps extends LibmediaPlayerEvents {
   /** Applied once when the source loads. Use seekTo to change position later. */
   initialPositionMs?: number
   /**
+   * Skip distance in positive whole milliseconds. Defaults to 5000.
+   * A prop change replaces the interval selected in the player's settings.
+   */
+  seekStepMs?: number
+  /** Called when the viewer selects a different skip interval in Settings. */
+  onSeekStepChange?: (stepMs: number) => void
+  /**
    * Exact audio selection. Takes priority over the initial audio preference.
    * @deprecated Use `initialPlaybackPreferences.audio` with `{ streamIndex, strict: true }` or `null`.
    */
@@ -268,8 +275,11 @@ export interface LibmediaControlLabels {
   pause: string
   replay: string
   nextEpisode: string
+  /** Use {duration} to include the localized skip interval. */
   skipBackward: string
+  /** Use {duration} to include the localized skip interval. */
   skipForward: string
+  seekInterval?: string
   seek: string
   mute: string
   unmute: string

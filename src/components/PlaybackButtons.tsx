@@ -1,6 +1,6 @@
 import { Pause, Play, RotateCcw, RotateCw } from 'lucide-react'
 import type { PlaybackState } from '../usePlayback'
-import { seekStepMs, usePlayerLabels } from './player-ui'
+import { usePlayerLabels, usePlayerText } from './player-ui'
 
 const playIcons = { play: Play, pause: Pause, replay: RotateCcw }
 
@@ -36,24 +36,28 @@ export function PlayButton({
 
 function SeekButton({
   direction,
+  seekStepMs,
   disabled,
   onClick,
 }: {
   direction: 'backward' | 'forward'
+  seekStepMs: number
   disabled: boolean
   onClick: () => void
 }) {
-  const labels = usePlayerLabels()
+  const { labels, seekStepDuration } = usePlayerText()
   const Icon = direction === 'backward' ? RotateCcw : RotateCw
   const seconds = seekStepMs / 1000
-  const label =
+  const label = (
     direction === 'backward' ? labels.skipBackward : labels.skipForward
+  ).replaceAll('{duration}', seekStepDuration(seconds))
   return (
     <button
       className="lmp-skip"
       type="button"
       aria-label={label}
       title={label}
+      data-wide-step={String(seconds).length > 2 || undefined}
       aria-disabled={disabled || undefined}
       onClick={disabled ? undefined : onClick}
     >
@@ -68,11 +72,13 @@ export function CenterControls({
   busy,
   time,
   seekDuration,
+  seekStepMs,
   onPlay,
   onSeek,
 }: Pick<PlaybackState, 'status' | 'busy'> & {
   time: number
   seekDuration: number
+  seekStepMs: number
   onPlay: () => void
   onSeek: (time: number) => void
 }) {
@@ -81,6 +87,7 @@ export function CenterControls({
       {seekDuration > 0 && (
         <SeekButton
           direction="backward"
+          seekStepMs={seekStepMs}
           disabled={busy || time <= 0}
           onClick={() => onSeek(time - seekStepMs)}
         />
@@ -94,6 +101,7 @@ export function CenterControls({
       {seekDuration > 0 && (
         <SeekButton
           direction="forward"
+          seekStepMs={seekStepMs}
           disabled={busy || time >= seekDuration - 1}
           onClick={() => onSeek(time + seekStepMs)}
         />

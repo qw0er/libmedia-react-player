@@ -112,6 +112,8 @@ Use `sourceFormat` when the URL has no file extension. The player applies `media
 | `mediaRequest`               | Optional fetch headers and credentials mode                                        |
 | `externalSubtitles`          | Subtitle tracks supplied by the host                                               |
 | `initialPositionMs`          | Resume position applied when the source loads                                      |
+| `seekStepMs`                 | Skip distance in positive whole milliseconds. Defaults to 5000                     |
+| `onSeekStepChange`           | Receives the new interval in milliseconds when the viewer changes it in Settings   |
 | `initialAudio`               | Deprecated. Use `initialPlaybackPreferences.audio` for exact selection or silence  |
 | `initialPlaybackPreferences` | Saved audio, subtitle, and speed preferences applied when a source loads           |
 | `locale`                     | Built-in interface language. Defaults to `en`, with `zh-CN` for Simplified Chinese |
@@ -136,6 +138,18 @@ episode starts windowed.
 ```tsx
 ;<LibmediaPlayer src={url} style={{ aspectRatio: '4 / 3' }} />
 ```
+
+### Skip interval
+
+The skip buttons and arrow keys use the same interval. Viewers can choose
+5, 10, 15, or 30 seconds under **Settings → Skip interval**. A custom
+`seekStepMs` value appears alongside those choices. Invalid values use the
+5-second default.
+
+The selected interval carries across source changes on the same player.
+Updating `seekStepMs` applies the new value immediately, without reloading
+playback. Use `onSeekStepChange` to save the viewer's choice in the host
+application and pass it back as `seekStepMs` when mounting a player.
 
 ### Interface language
 

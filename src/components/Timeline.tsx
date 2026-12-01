@@ -2,13 +2,14 @@ import { type CSSProperties, type PointerEvent, useRef, useState } from 'react'
 import { formatMediaTitle } from '../locales'
 import type { BufferedRange } from '../useBuffering'
 import type { MediaInfo } from '../usePlayback'
-import { clock, seekStepMs, usePlayerText } from './player-ui'
+import { clock, usePlayerText } from './player-ui'
 
 interface TimelineProps {
   chapters: MediaInfo['chapters']
   buffered: BufferedRange[]
   duration: number
   time: number
+  seekStepMs: number
   scrub?: number
   onScrub: (time?: number) => void
   onSeek: (time: number) => void
@@ -19,6 +20,7 @@ export function Timeline({
   buffered,
   duration,
   time,
+  seekStepMs,
   scrub,
   onScrub,
   onSeek,

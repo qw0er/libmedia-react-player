@@ -11,9 +11,10 @@ import { CenterControls } from './components/PlaybackButtons'
 import { PlayerControls } from './components/PlayerControls'
 import { PlayerPanel } from './components/PlayerPanel'
 import {
+  defaultSeekStepMs,
   type PanelPage,
   PlayerText,
-  seekStepMs,
+  type SeekStepSettings,
   usePlayerText,
 } from './components/player-ui'
 import { StyledSubtitles } from './components/StyledSubtitles'
@@ -66,6 +67,8 @@ export function LibmediaPlayer({
   sourceFormat,
   mediaRequest,
   externalSubtitles = [],
+  seekStepMs = defaultSeekStepMs,
+  onSeekStepChange,
   locale = 'en',
   labels,
   ...props
@@ -110,6 +113,18 @@ export function LibmediaPlayer({
     setSource({ signature, contents, revision: source.revision + 1 })
   }
 
+  const configuredMs =
+    Number.isSafeInteger(seekStepMs) && seekStepMs > 0
+      ? seekStepMs
+      : defaultSeekStepMs
+  const [seekStep, setSeekStep] = useState({
+    configuredMs,
+    currentMs: configuredMs,
+  })
+  if (seekStep.configuredMs !== configuredMs) {
+    setSeekStep({ configuredMs, currentMs: configuredMs })
+  }
+
   const text = playerLocales[locale]
   return (
     <PlayerText
@@ -123,6 +138,14 @@ export function LibmediaPlayer({
         sourceFormat={format}
         mediaRequest={mediaRequest}
         externalSubtitles={externalSubtitles}
+        seekStep={{
+          ...seekStep,
+          onChange: (stepMs) => {
+            if (stepMs === seekStep.currentMs) return
+            setSeekStep({ configuredMs, currentMs: stepMs })
+            onSeekStepChange?.(stepMs)
+          },
+        }}
       />
     </PlayerText>
   )
@@ -136,13 +159,14 @@ function Playback({
   initialPositionMs,
   initialAudio,
   initialPlaybackPreferences,
+  seekStep,
   className,
   style,
   onNextEpisode,
   ref,
   locale,
   ...events
-}: LibmediaPlayerProps) {
+}: LibmediaPlayerProps & { seekStep: SeekStepSettings }) {
   const [subtitleSources] = useState(() => externalSubtitles)
   const [request] = useState(() =>
     mediaRequest
@@ -220,6 +244,7 @@ function Playback({
   const [scrub, setScrub] = useState<number>()
 
   const duration = media?.duration ?? 0
+  const seekStepMs = seekStep.currentMs
   const time = Math.min(Math.max(0, scrub ?? position), duration || Infinity)
   const chapters = media?.chapters ?? []
   const chapterIndex = chapters.findLastIndex(
@@ -568,6 +593,7 @@ function Playback({
             busy={busy}
             time={time}
             seekDuration={media?.live ? 0 : duration}
+            seekStepMs={seekStepMs}
             onPlay={play}
             onSeek={playback.seek}
           />
@@ -589,6 +615,7 @@ function Playback({
               playback={playback}
               media={media}
               time={time}
+              seekStepMs={seekStepMs}
               scrub={scrub}
               chapterIndex={chapterIndex}
               page={panelOpen ? page : undefined}
@@ -609,6 +636,7 @@ function Playback({
               playback={playback}
               media={media}
               chapterIndex={chapterIndex}
+              seekStep={seekStep}
               onPage={setPage}
               onClose={closePanel}
             />

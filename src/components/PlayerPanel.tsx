@@ -3,8 +3,13 @@ import { useLayoutEffect, useRef } from 'react'
 import type { MediaInfo, PlaybackState } from '../usePlayback'
 import { ChapterList } from './ChapterList'
 import { MediaInfoPanel } from './MediaInfoPanel'
-import { type PanelPage, usePlayerLabels } from './player-ui'
 import {
+  type PanelPage,
+  type SeekStepSettings,
+  usePlayerLabels,
+} from './player-ui'
+import {
+  SeekIntervalChoices,
   SettingsHome,
   SpeedChoices,
   SubtitleDelay,
@@ -18,6 +23,7 @@ interface PanelProps {
   playback: PlaybackState
   media: MediaInfo
   chapterIndex: number
+  seekStep: SeekStepSettings
   onPage: (page: PanelPage) => void
   onClose: (restoreFocus?: boolean) => void
 }
@@ -29,6 +35,7 @@ export function PlayerPanel({
   playback,
   media,
   chapterIndex,
+  seekStep,
   onPage,
   onClose,
 }: PanelProps) {
@@ -141,7 +148,12 @@ export function PlayerPanel({
         </div>
         <div ref={body} className="lmp-panel-body" key={page}>
           {page === 'settings' && (
-            <SettingsHome playback={playback} media={media} onPage={onPage} />
+            <SettingsHome
+              playback={playback}
+              media={media}
+              seekStepMs={seekStep.currentMs}
+              onPage={onPage}
+            />
           )}
           {page === 'chapters' && (
             <ChapterList
@@ -160,6 +172,7 @@ export function PlayerPanel({
               changeRate={playback.changeRate}
             />
           )}
+          {page === 'seekInterval' && <SeekIntervalChoices {...seekStep} />}
           {open && page === 'mediaInfo' && (
             <MediaInfoPanel playback={playback} media={media} />
           )}

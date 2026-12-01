@@ -20,6 +20,7 @@ interface ControlsProps {
   playback: PlaybackState
   media: MediaInfo
   time: number
+  seekStepMs: number
   scrub?: number
   chapterIndex: number
   page?: PanelPage
@@ -38,6 +39,7 @@ export function PlayerControls({
   playback,
   media,
   time,
+  seekStepMs,
   scrub,
   chapterIndex,
   page,
@@ -81,6 +83,7 @@ export function PlayerControls({
           buffered={playback.buffered}
           duration={duration}
           time={time}
+          seekStepMs={seekStepMs}
           scrub={scrub}
           onScrub={onScrub}
           onSeek={playback.seek}

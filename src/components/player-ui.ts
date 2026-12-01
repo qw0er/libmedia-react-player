@@ -1,7 +1,13 @@
 import { createContext, useContext } from 'react'
 import { playerLocales } from '../locales'
 
-export const seekStepMs = 5000
+export const defaultSeekStepMs = 5000
+
+export interface SeekStepSettings {
+  configuredMs: number
+  currentMs: number
+  onChange: (stepMs: number) => void
+}
 
 export const PlayerText = createContext(playerLocales.en)
 
@@ -27,4 +33,5 @@ export type PanelPage =
   | 'audio'
   | 'subtitles'
   | 'speed'
+  | 'seekInterval'
   | 'mediaInfo'

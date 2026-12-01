@@ -8,15 +8,23 @@ import {
   type LucideIcon,
   Minus,
   Plus,
+  Timer,
   Volume2,
 } from 'lucide-react'
 import { formatMediaTitle } from '../locales'
 import type { MediaInfo, PlaybackState } from '../usePlayback'
 import { VolumeSlider } from './PlaybackButtons'
-import { type PanelPage, usePlayerLabels, usePlayerText } from './player-ui'
+import {
+  defaultSeekStepMs,
+  type PanelPage,
+  type SeekStepSettings,
+  usePlayerLabels,
+  usePlayerText,
+} from './player-ui'
 
 type Setting = Exclude<PanelPage, 'settings' | 'chapters'>
 const speeds = [0.5, 0.75, 1, 1.25, 1.5, 1.75, 2]
+const seekIntervalsMs = [defaultSeekStepMs, 10_000, 15_000, 30_000]
 
 function SettingLink({
   icon: Icon,
@@ -51,10 +59,12 @@ function SettingLink({
 export function SettingsHome({
   playback,
   media,
+  seekStepMs,
   onPage,
 }: {
   playback: PlaybackState
   media: MediaInfo
+  seekStepMs: number
   onPage: (page: Setting) => void
 }) {
   const text = usePlayerText()
@@ -104,6 +114,15 @@ export function SettingsHome({
           onPage={onPage}
         />
       )}
+      {!media.live && media.duration > 0 && (
+        <SettingLink
+          icon={Timer}
+          label={labels.seekInterval}
+          value={text.seekStepDuration(seekStepMs / 1000)}
+          page="seekInterval"
+          onPage={onPage}
+        />
+      )}
       <SettingLink
         icon={Info}
         label={labels.mediaInfo}
@@ -150,6 +169,25 @@ function TrackChoice({
       {selected && <Check className="lmp-check" aria-hidden="true" />}
     </button>
   )
+}
+
+export function SeekIntervalChoices({
+  configuredMs,
+  currentMs,
+  onChange,
+}: SeekStepSettings) {
+  const { seekStepDuration } = usePlayerText()
+  const intervals = seekIntervalsMs.includes(configuredMs)
+    ? seekIntervalsMs
+    : [...seekIntervalsMs, configuredMs].sort((a, b) => a - b)
+  return intervals.map((stepMs) => (
+    <TrackChoice
+      key={stepMs}
+      label={seekStepDuration(stepMs / 1000)}
+      selected={stepMs === currentMs}
+      onSelect={() => onChange(stepMs)}
+    />
+  ))
 }
 
 export function TrackList({

@@ -429,6 +429,66 @@ it('scopes shortcuts to keyboard focus or the last pointer interaction', async (
   expect(player.dataset.status).toBe('paused')
 })
 
+it('shares the configured skip interval across controls and keeps menu changes across sources', async () => {
+  const user = userEvent.setup()
+  const onReady = vi.fn()
+  const onSeeked = vi.fn()
+  const onSeekStepChange = vi.fn()
+  const props = { onReady, onSeeked, onSeekStepChange }
+  const { rerender } = render(
+    <LibmediaPlayer {...props} src={source} seekStepMs={2500} />,
+  )
+  let player = within(await readyPlayer())
+  await user.click(player.getByRole('button', { name: 'Settings' }))
+  await user.click(
+    player.getByRole('button', { name: /^Skip interval\s*2\.5 seconds$/ }),
+  )
+  expect(
+    player.getByRole('button', { name: '2.5 seconds', pressed: true }),
+  ).toBeTruthy()
+  await user.click(player.getByRole('button', { name: '10 seconds' }))
+  expect(onSeekStepChange).toHaveBeenCalledExactlyOnceWith(10_000)
+
+  await user.keyboard('{Escape}')
+  await user.click(
+    player.getByRole('button', { name: 'Skip forward 10 seconds' }),
+  )
+  await waitFor(() =>
+    expect(onSeeked).toHaveBeenLastCalledWith(
+      expect.objectContaining({ requestedPositionMs: 10_000 }),
+    ),
+  )
+
+  fireEvent.keyDown(player.getByRole('slider', { name: 'Seek' }), {
+    key: 'ArrowDown',
+  })
+  await waitFor(() =>
+    expect(onSeeked).toHaveBeenLastCalledWith(
+      expect.objectContaining({ requestedPositionMs: 0 }),
+    ),
+  )
+  const root = await readyPlayer()
+  fireEvent.keyDown(root, { key: 'ArrowRight' })
+  await waitFor(() =>
+    expect(onSeeked).toHaveBeenLastCalledWith(
+      expect.objectContaining({ requestedPositionMs: 10_000 }),
+    ),
+  )
+
+  rerender(<LibmediaPlayer {...props} src="/next" seekStepMs={2500} />)
+  player = within(await readyPlayer())
+  expect(
+    player.getByRole('button', { name: 'Skip forward 10 seconds' }),
+  ).toBeTruthy()
+
+  rerender(<LibmediaPlayer {...props} src="/next" seekStepMs={1000} />)
+  expect(
+    player.getByRole('button', { name: 'Skip forward 1 second' }),
+  ).toBeTruthy()
+  expect(onReady).toHaveBeenCalledTimes(2)
+  expect(onSeekStepChange).toHaveBeenCalledTimes(1)
+})
+
 it('shows prepared media details and restores focus when leaving the settings panel', async () => {
   const user = userEvent.setup()
   render(<LibmediaPlayer src={source} />)
