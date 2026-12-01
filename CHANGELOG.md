@@ -3,6 +3,28 @@
 All notable changes to libmedia-react-player are documented here. Release dates
 and changes are based on the corresponding Git tags and commits.
 
+## [1.7.0] - 2026-12-01
+
+### Added
+
+- Added a **Skip interval** setting for the skip buttons and arrow keys, with
+  options for 5, 10, 15, or 30 seconds. Host applications can set a custom
+  interval with `seekStepMs` and save the viewer's choice with
+  `onSeekStepChange`.
+
+### Changed
+
+- Updated the bundled libmedia runtime to the v1.4.0 hotfix branch.
+
+### Fixed
+
+- Restored active embedded Matroska subtitle cues when seeking or resuming
+  playback at a saved position inside a cue.
+- Improved HTTP playback recovery by retrying failed media probes and
+  interrupted reads.
+- Switched to WebAssembly video decoding when WebCodecs decoding fails and
+  applied the configured volume when Media Source Extensions playback starts.
+
 ## [1.6.3] - 2026-11-28
 
 ### Fixed
@@ -150,6 +172,7 @@ and changes are based on the corresponding Git tags and commits.
   subtitles, a timeline, loading and buffering indicators, and keyboard controls.
 - Added playback commands and events for host applications.
 
+[1.7.0]: https://github.com/qw0er/libmedia-react-player/compare/v1.6.3...v1.7.0
 [1.6.0]: https://github.com/qw0er/libmedia-react-player/compare/v1.5.1...v1.6.0
 [1.5.1]: https://github.com/qw0er/libmedia-react-player/compare/v1.5.0...v1.5.1
 [1.5.0]: https://github.com/qw0er/libmedia-react-player/compare/v1.4.2...v1.5.0
