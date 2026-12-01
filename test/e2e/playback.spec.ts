@@ -120,6 +120,53 @@ test('renders the preferred external SRT track during real playback', async ({
   await expect(page.getByTestId('errors')).toHaveText('[]')
 })
 
+test('recovers an embedded SubRip cue across a Matroska cluster seek', async ({
+  page,
+}) => {
+  await page.goto('/test/e2e/')
+  const player = page.getByRole('region', { name: 'Video player' })
+  const firstCue = player.getByText('First fixture cue', { exact: true })
+  const secondCue = player.getByText('Second fixture cue', { exact: true })
+  await expect(player).toHaveAttribute('data-status', 'ready')
+  await player.locator('.lmp-center').click()
+  await expect(firstCue).toBeVisible()
+
+  const timeline = player.locator('.lmp-timeline')
+  await timeline.click(await timelinePosition(page, 2400))
+  await expectSeek(page, 2400)
+  await expect(firstCue).toBeVisible()
+  await expect(firstCue).toBeHidden()
+  await expect(secondCue).toBeVisible()
+
+  await timeline.click(await timelinePosition(page, 2400))
+  await expectSeek(page, 2400)
+  await expect(secondCue).toBeHidden()
+  await expect(firstCue).toBeVisible()
+  await expect(page.getByTestId('errors')).toHaveText('[]')
+})
+
+test('recovers an unread embedded SubRip cue at the initial position', async ({
+  page,
+}) => {
+  await page.goto('/test/e2e/?start-inside-subtitle')
+  const player = page.getByRole('region', { name: 'Video player' })
+  await expect(player).toHaveAttribute('data-status', 'ready')
+  await player.locator('.lmp-center').click()
+  await expect(
+    player.getByText('First fixture cue', { exact: true }),
+  ).toBeVisible()
+  await expect
+    .poll(async () => {
+      const progress = await readOutput<LibmediaPlaybackProgress>(
+        page,
+        'progress',
+      )
+      return progress?.positionMs ?? 0
+    })
+    .toBeGreaterThanOrEqual(2400)
+  await expect(page.getByTestId('errors')).toHaveText('[]')
+})
+
 test('offers separate window and browser fullscreen controls', async ({
   page,
 }) => {
@@ -236,10 +283,6 @@ test.describe('touch controls', () => {
       .toMatchObject({ status: 'paused' })
     await expect(page.getByTestId('errors')).toHaveText('[]')
 
-    test.fail(
-      true,
-      'The bundled renderer misses an embedded SRT cue that began before the paused seek.',
-    )
     await expect(
       page.getByText('Second fixture cue', { exact: true }),
     ).toBeVisible({ timeout: 2000 })

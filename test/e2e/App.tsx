@@ -14,6 +14,7 @@ const invalidRequest = { headers: { Authorization: 'Bearer expired-token' } }
 const params = new URLSearchParams(location.search)
 const expired = params.has('expired')
 const useSidecar = params.has('sidecar')
+const startInsideSubtitle = params.has('start-inside-subtitle')
 const sidecar: ExternalSubtitleTrack = {
   id: 'fixture-french',
   label: 'French sidecar',
@@ -37,6 +38,7 @@ export function App() {
         ref={player}
         src="/media"
         sourceFormat="mkv"
+        initialPositionMs={startInsideSubtitle ? 2400 : undefined}
         mediaRequest={expired ? invalidRequest : validRequest}
         externalSubtitles={useSidecar ? [sidecar] : undefined}
         initialPlaybackPreferences={
