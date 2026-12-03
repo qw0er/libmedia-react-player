@@ -261,6 +261,7 @@ export function usePlayback(
     buffering,
     position: pendingSeek ?? position,
     busy,
+    seekBlocked: busy && pendingSeek === undefined,
     notice,
     ...tracks,
     subtitleClock: commands.subtitleClock,

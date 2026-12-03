@@ -591,6 +591,7 @@ function Playback({
           <CenterControls
             status={status}
             busy={busy}
+            seekBlocked={playback.seekBlocked}
             time={time}
             seekDuration={media?.live ? 0 : duration}
             seekStepMs={seekStepMs}

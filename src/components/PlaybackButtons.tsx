@@ -70,12 +70,13 @@ function SeekButton({
 export function CenterControls({
   status,
   busy,
+  seekBlocked,
   time,
   seekDuration,
   seekStepMs,
   onPlay,
   onSeek,
-}: Pick<PlaybackState, 'status' | 'busy'> & {
+}: Pick<PlaybackState, 'status' | 'busy' | 'seekBlocked'> & {
   time: number
   seekDuration: number
   seekStepMs: number
@@ -88,7 +89,7 @@ export function CenterControls({
         <SeekButton
           direction="backward"
           seekStepMs={seekStepMs}
-          disabled={busy || time <= 0}
+          disabled={seekBlocked || time <= 0}
           onClick={() => onSeek(time - seekStepMs)}
         />
       )}
@@ -102,7 +103,7 @@ export function CenterControls({
         <SeekButton
           direction="forward"
           seekStepMs={seekStepMs}
-          disabled={busy || time >= seekDuration - 1}
+          disabled={seekBlocked || time >= seekDuration - 1}
           onClick={() => onSeek(time + seekStepMs)}
         />
       )}

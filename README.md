@@ -272,6 +272,8 @@ When the browser blocks autoplay, `play()` rejects with `NotAllowedError` and le
 | `retry(options?)`          | Restart the current source at the current position. Pass `{ mediaRequest }` or `{ src }` to recover with refreshed credentials |
 | `getSnapshot()`            | Read `sessionId`, `src`, position, duration, status, rate, seeking, and buffering without waiting for an event                 |
 
+If a new seek arrives while another is pending, the player shows the newest target immediately and seeks there as soon as the engine is available. Superseded `seekTo()` calls reject with `AbortError`.
+
 `retry()` reports the outcome through `onReady` or `onError`, like the initial load. After a fatal `load` error it resumes at the supplied `initialPositionMs`; after a fatal `playback` error it resumes at the last reported position. It does not start playback, so request a user gesture before calling `play()` when the browser requires one.
 
 Call `getSnapshot()` when the page hides or the player unmounts to save the latest position synchronously instead of waiting for the next event.

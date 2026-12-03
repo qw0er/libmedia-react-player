@@ -70,7 +70,7 @@ export function PlayerPanel({
 
   function jump(index: number) {
     const chapter = media.chapters[index]
-    if (!chapter || playback.busy) return
+    if (!chapter || playback.seekBlocked) return
     playback.seek(chapter.start)
     onClose(false)
   }
@@ -119,7 +119,7 @@ export function PlayerPanel({
                 className="lmp-button"
                 type="button"
                 aria-label={labels.previousChapter}
-                disabled={playback.busy || chapterIndex <= 0}
+                disabled={playback.seekBlocked || chapterIndex <= 0}
                 onClick={() => jump(chapterIndex - 1)}
               >
                 <SkipBack aria-hidden="true" />
@@ -129,7 +129,8 @@ export function PlayerPanel({
                 type="button"
                 aria-label={labels.nextChapter}
                 disabled={
-                  playback.busy || chapterIndex + 1 >= media.chapters.length
+                  playback.seekBlocked ||
+                  chapterIndex + 1 >= media.chapters.length
                 }
                 onClick={() => jump(chapterIndex + 1)}
               >
@@ -159,7 +160,7 @@ export function PlayerPanel({
             <ChapterList
               chapters={media.chapters}
               current={chapterIndex}
-              busy={playback.busy}
+              busy={playback.seekBlocked}
               onSelect={jump}
             />
           )}

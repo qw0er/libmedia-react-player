@@ -489,6 +489,117 @@ it('shares the configured skip interval across controls and keeps menu changes a
   expect(onSeekStepChange).toHaveBeenCalledTimes(1)
 })
 
+it.each(['success', 'failure'])(
+  'uses the newest seek target after a superseded engine seek ends in %s',
+  async (outcome) => {
+    const ref = createRef<LibmediaPlayerHandle>()
+    const onSeeked = vi.fn()
+    const onError = vi.fn()
+    let finishSeek!: () => void
+    const engineSeek = vi
+      .spyOn(TestPlayerRuntime.prototype, 'seek')
+      .mockImplementationOnce(
+        (target) =>
+          new Promise<bigint>((resolve, reject) => {
+            finishSeek = () => {
+              if (outcome === 'success') resolve(target)
+              else reject(new Error('Stale seek failed.'))
+            }
+          }),
+      )
+    render(
+      <LibmediaPlayer
+        ref={ref}
+        src={source}
+        onSeeked={onSeeked}
+        onError={onError}
+      />,
+    )
+    const player = within(await readyPlayer())
+    const controls = ref.current
+    if (!controls) throw new Error('The player handle is missing.')
+    const skip = player.getByRole('button', { name: 'Skip forward 5 seconds' })
+    const slider = player.getByRole('slider', { name: 'Seek' })
+
+    let first!: Promise<unknown>
+    act(() => {
+      first = controls.seekTo(1000).catch((error: unknown) => error)
+    })
+    fireEvent.click(skip)
+    expect(controls.getSnapshot()).toMatchObject({
+      positionMs: 6000,
+      seeking: true,
+    })
+    fireEvent.keyDown(slider, { key: 'ArrowDown' })
+    expect(controls.getSnapshot()).toMatchObject({
+      positionMs: 1000,
+      seeking: true,
+    })
+
+    let latest!: Promise<number>
+    act(() => {
+      latest = controls.seekTo(8000)
+    })
+    expect(await first).toMatchObject({ name: 'AbortError' })
+    expect(engineSeek).toHaveBeenCalledExactlyOnceWith(1000n)
+    expect(onSeeked).not.toHaveBeenCalled()
+
+    await act(async () => {
+      finishSeek()
+      await expect(latest).resolves.toBe(8000)
+    })
+    expect(engineSeek.mock.calls).toEqual([[1000n], [8000n]])
+    expect(onSeeked).toHaveBeenCalledExactlyOnceWith(
+      expect.objectContaining({ requestedPositionMs: 8000, positionMs: 8000 }),
+    )
+    expect(onError).not.toHaveBeenCalled()
+    expect(controls.getSnapshot()).toMatchObject({
+      positionMs: 8000,
+      seeking: false,
+    })
+  },
+)
+
+it('moves on to a newer seek while diagnosing a failed seek', async () => {
+  const ref = createRef<LibmediaPlayerHandle>()
+  const onError = vi.fn()
+  let diagnosticSignal: AbortSignal | null | undefined
+  vi.stubGlobal(
+    'fetch',
+    vi.fn(
+      (_url: string, options: RequestInit) =>
+        new Promise<Response>((_resolve, reject) => {
+          diagnosticSignal = options.signal
+          diagnosticSignal?.addEventListener(
+            'abort',
+            () => reject(diagnosticSignal?.reason),
+            { once: true },
+          )
+        }),
+    ),
+  )
+  vi.spyOn(TestPlayerRuntime.prototype, 'seek').mockRejectedValueOnce(
+    new Error('Seek failed.'),
+  )
+  render(<LibmediaPlayer ref={ref} src={source} onError={onError} />)
+  await readyPlayer()
+  const controls = ref.current
+  if (!controls) throw new Error('The player handle is missing.')
+
+  let first!: Promise<unknown>
+  await act(async () => {
+    first = controls.seekTo(1000).catch((error: unknown) => error)
+  })
+  expect(diagnosticSignal?.aborted).toBe(false)
+
+  await act(async () => {
+    await expect(controls.seekTo(8000)).resolves.toBe(8000)
+  })
+  expect(await first).toMatchObject({ name: 'AbortError' })
+  expect(diagnosticSignal?.aborted).toBe(true)
+  expect(onError).not.toHaveBeenCalled()
+})
+
 it('shows prepared media details and restores focus when leaving the settings panel', async () => {
   const user = userEvent.setup()
   render(<LibmediaPlayer src={source} />)

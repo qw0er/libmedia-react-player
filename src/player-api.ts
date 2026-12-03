@@ -191,7 +191,10 @@ export interface LibmediaRetryOptions {
 export interface LibmediaPlayerHandle {
   play(): Promise<void>
   pause(): Promise<void>
-  /** Returns the settled position in milliseconds. Before playback, this is the prepared start position. */
+  /**
+   * Returns the settled position in milliseconds. Before playback, this is the
+   * prepared start position. A newer seek rejects a pending call with AbortError.
+   */
   seekTo(positionMs: number): Promise<number>
   selectAudio(selection: LibmediaAudioSelection): Promise<void>
   /**

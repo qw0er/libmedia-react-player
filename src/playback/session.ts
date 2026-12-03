@@ -65,6 +65,7 @@ export interface PlaybackSession {
   classifyFailure: (
     operation?: LibmediaPlayerError['operation'],
     error?: unknown,
+    diagnosticSignal?: AbortSignal,
   ) => Promise<FailureDetail>
   reportError: (
     operation: LibmediaPlayerError['operation'],
@@ -302,11 +303,15 @@ export function startPlaybackSession(
         emit((events) => events.onTimeUpdate?.(progress))
       },
       emit,
-      classifyFailure: (operation, error) =>
-        describeFailure(mediaUrl, source.mediaRequest, signal, {
-          operation,
-          error,
-        }),
+      classifyFailure: (operation, error, diagnosticSignal) =>
+        describeFailure(
+          mediaUrl,
+          source.mediaRequest,
+          diagnosticSignal
+            ? AbortSignal.any([signal, diagnosticSignal])
+            : signal,
+          { operation, error },
+        ),
       reportError(operation, notice, fatal, detail) {
         if (!active || playback.status === 'error') return
         if (fatal) {
