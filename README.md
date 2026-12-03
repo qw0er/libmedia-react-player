@@ -32,6 +32,10 @@ export default function App() {
 
 These examples cover containers recognized by the bundled engine and decoders shipped with the package. Playback depends on the file's codecs, profiles, and browser capabilities. HEVC Main 10 with AAC in MKV was verified in Chrome and packaged Electron. [Upstream format and codec tables](https://github.com/zhaohappy/libmedia#当前支持的封装格式)
 
+URL-based on-demand playback uses a 30-second prefetch target. When seeking in
+a remote MKV with audio and video on the non-MSE path, libmedia reads packets
+on demand while synchronizing the tracks, then resumes background prefetching.
+
 ## Subtitles
 
 | Use case                               | Track input                                                      |
@@ -344,8 +348,8 @@ reporting, mouse and touch seeking, embedded and external SRT rendering, and
 recovery after HTTP 401. CI and release workflows run it as an explicit step.
 Failing runs retain traces in `test-results/` for `npx playwright show-trace`.
 
-The paused seek into an already-active embedded SRT cue is marked as an expected
-failure. When it starts passing, remove the expected-failure annotation.
+The browser suite also checks that an already-active embedded SRT cue is
+rendered after seeking while paused.
 
 To regenerate the fixture with FFmpeg and libx264:
 

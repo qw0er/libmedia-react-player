@@ -3,6 +3,22 @@
 All notable changes to libmedia-react-player are documented here. Release dates
 and changes are based on the corresponding Git tags and commits.
 
+## [1.7.1]
+
+### Changed
+
+- Increased the on-demand prefetch target for URL playback from 4 seconds to
+  30 seconds to bridge short interruptions in media delivery.
+
+### Fixed
+
+- Improved seek recovery for remote Matroska with audio and video on the
+  non-MSE playback path. During seek synchronization, the bundled engine reads
+  packets on demand and resumes background prefetching once the seek settles.
+- Keep the newest target when seeks overlap. The player shows that target
+  immediately and seeks there once the engine is available. Superseded
+  `seekTo()` calls reject with `AbortError`.
+
 ## [1.7.0] - 2026-12-01
 
 ### Added
@@ -172,6 +188,7 @@ and changes are based on the corresponding Git tags and commits.
   subtitles, a timeline, loading and buffering indicators, and keyboard controls.
 - Added playback commands and events for host applications.
 
+[1.7.1]: https://github.com/qw0er/libmedia-react-player/compare/v1.7.0...v1.7.1
 [1.7.0]: https://github.com/qw0er/libmedia-react-player/compare/v1.6.3...v1.7.0
 [1.6.0]: https://github.com/qw0er/libmedia-react-player/compare/v1.5.1...v1.6.0
 [1.5.1]: https://github.com/qw0er/libmedia-react-player/compare/v1.5.0...v1.5.1
