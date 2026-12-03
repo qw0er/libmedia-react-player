@@ -32,6 +32,7 @@ const getWasm: PlayerOptions['getWasm'] = async (_, __, ___, path) => {
 export const runtimeOptions = {
   audioWorkletUrls: { messagePort, sharedMemory },
   getWasm,
+  preLoadTime: 30,
 } satisfies Partial<PlayerOptions>
 
 let runtime: Promise<PlayerModule> | undefined
