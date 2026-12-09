@@ -3,6 +3,17 @@
 All notable changes to libmedia-react-player are documented here. Release dates
 and changes are based on the corresponding Git tags and commits.
 
+## [1.7.2] - 2026-12-09
+
+### Fixed
+
+- Show the loading spinner during startup (`loading` and `starting` states) in
+  addition to mid-playback buffering.
+- Guard asynchronous styled subtitle resource loading with a 30-second timeout
+  before starting the render timeout.
+- Updated `deps/libmedia` to skip full-file embedded subtitle scans on remote
+  Matroska URLs and cap network seek subtitle recovery scans at 4 MB.
+
 ## [1.7.1]
 
 ### Changed
