@@ -257,6 +257,7 @@ function Playback({
   if (holdControls && idle) setIdle(false)
   const visible = holdControls || !idle
   const buffering = playback.buffering && scrub === undefined
+  const showSpinner = status === 'loading' || status === 'starting' || buffering
 
   useEffect(() => {
     function updateFullscreen() {
@@ -497,7 +498,7 @@ function Playback({
       tabIndex={0}
       lang={locale}
       aria-label={labels.player}
-      aria-busy={status === 'loading' || status === 'starting' || buffering}
+      aria-busy={showSpinner}
       className={className ? `libmedia-player ${className}` : 'libmedia-player'}
       style={style}
       data-page-fullscreen={pageFullscreen || undefined}
@@ -600,7 +601,7 @@ function Playback({
           />
         )}
 
-        {buffering && <span className="lmp-spinner" aria-hidden="true" />}
+        {showSpinner && <span className="lmp-spinner" aria-hidden="true" />}
 
         {(notice || fullscreenError) && (
           <div className="lmp-notice" role="status">

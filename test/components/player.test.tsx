@@ -837,3 +837,27 @@ it('does not return focus to controls after a chapter jump so slow seeks still a
     vi.useRealTimers()
   }
 })
+
+it('shows the loading spinner while the source is loading and hides it when ready', async () => {
+  let resolveLoad: (() => void) | undefined
+  vi.spyOn(TestPlayerRuntime.prototype, 'load').mockImplementationOnce(
+    () =>
+      new Promise<void>((resolve) => {
+        resolveLoad = resolve
+      }),
+  )
+
+  render(<LibmediaPlayer src={source} />)
+  const player = screen.getByRole('region', { name: 'Video player' })
+  expect(player.dataset.status).toBe('loading')
+  expect(player.getAttribute('aria-busy')).toBe('true')
+  expect(player.querySelector('.lmp-spinner')).toBeTruthy()
+
+  await waitFor(() => expect(resolveLoad).toBeDefined())
+  await act(async () => {
+    resolveLoad?.()
+  })
+  await readyPlayer()
+  expect(player.getAttribute('aria-busy')).toBe('false')
+  expect(player.querySelector('.lmp-spinner')).toBeNull()
+})

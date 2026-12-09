@@ -3,6 +3,7 @@ import type { StyledSubtitleSource } from '../playback/tracks'
 import type { createStyledRenderer } from '../styledRenderer'
 
 const renderTimeoutMs = 8000
+const resourceLoadTimeoutMs = 30_000
 
 async function loadResources(track: StyledSubtitleSource, signal: AbortSignal) {
   if ('load' in track) return track.load(signal)
@@ -74,7 +75,10 @@ export function StyledSubtitles({
         loadResources(track, resources.signal),
       ])
       if (!active || !layer) return
-      if ('load' in track) timeout = window.setTimeout(fail, renderTimeoutMs)
+      if ('load' in track) {
+        window.clearTimeout(timeout)
+        timeout = window.setTimeout(fail, renderTimeoutMs)
+      }
       layer.append(canvas)
       const created = createStyledRenderer(canvas, script, fonts, fail)
       styled = created
@@ -120,7 +124,10 @@ export function StyledSubtitles({
       frame = requestAnimationFrame(renderFrame)
     }
 
-    if (!('load' in track)) timeout = window.setTimeout(fail, renderTimeoutMs)
+    timeout = window.setTimeout(
+      fail,
+      'load' in track ? resourceLoadTimeoutMs : renderTimeoutMs,
+    )
     void start().catch(fail)
     return stop
   }, [trackId, track, videoAspectRatio, clock, onStatus])
