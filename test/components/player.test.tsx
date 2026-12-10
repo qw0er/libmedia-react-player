@@ -861,3 +861,98 @@ it('shows the loading spinner while the source is loading and hides it when read
   expect(player.getAttribute('aria-busy')).toBe('false')
   expect(player.querySelector('.lmp-spinner')).toBeNull()
 })
+
+it('re-promotes the page-fullscreen popover on orientation changes and ignores same-orientation resizes', async () => {
+  const scrollTo = vi.spyOn(window, 'scrollTo').mockImplementation(() => {})
+  const originalWidth = window.innerWidth
+  const originalHeight = window.innerHeight
+  const setViewport = (width: number, height: number) => {
+    Object.defineProperty(window, 'innerWidth', {
+      configurable: true,
+      value: width,
+    })
+    Object.defineProperty(window, 'innerHeight', {
+      configurable: true,
+      value: height,
+    })
+  }
+
+  try {
+    setViewport(390, 844)
+    render(<LibmediaPlayer src={source} />)
+    const player = await readyPlayer()
+    const stage = player.querySelector<HTMLElement>('.lmp-stage')
+    expect(stage).toBeTruthy()
+    if (!stage) return
+
+    const showPopover = vi.fn()
+    const hidePopover = vi.fn()
+    stage.showPopover = showPopover
+    stage.hidePopover = hidePopover
+
+    fireEvent.click(
+      within(player).getByRole('button', { name: 'Window fullscreen' }),
+    )
+    expect(player.dataset.pageFullscreen).toBe('true')
+    expect(showPopover).toHaveBeenCalledTimes(1)
+    expect(hidePopover).not.toHaveBeenCalled()
+
+    vi.useFakeTimers()
+
+    // Same-orientation resize (e.g. browser toolbar collapse) should not re-promote.
+    setViewport(390, 780)
+    fireEvent(window, new Event('resize'))
+    act(() => {
+      vi.advanceTimersByTime(300)
+    })
+    expect(hidePopover).not.toHaveBeenCalled()
+    expect(showPopover).toHaveBeenCalledTimes(1)
+
+    // Orientation flip to landscape should debounce and re-promote once.
+    setViewport(844, 390)
+    fireEvent(window, new Event('orientationchange'))
+    expect(hidePopover).not.toHaveBeenCalled()
+    act(() => {
+      vi.advanceTimersByTime(299)
+    })
+    expect(hidePopover).not.toHaveBeenCalled()
+    act(() => {
+      vi.advanceTimersByTime(1)
+    })
+    expect(hidePopover).toHaveBeenCalledTimes(1)
+    expect(showPopover).toHaveBeenCalledTimes(2)
+    expect(hidePopover.mock.invocationCallOrder[0]).toBeLessThan(
+      showPopover.mock.invocationCallOrder[1],
+    )
+    expect(scrollTo).toHaveBeenCalledTimes(1)
+
+    // Flipping back to portrait via resize also triggers re-promotion.
+    setViewport(390, 844)
+    fireEvent(window, new Event('resize'))
+    act(() => {
+      vi.advanceTimersByTime(300)
+    })
+    expect(hidePopover).toHaveBeenCalledTimes(2)
+    expect(showPopover).toHaveBeenCalledTimes(3)
+
+    // Exiting page fullscreen before the debounce finishes cancels the pending resync.
+    setViewport(844, 390)
+    fireEvent(window, new Event('orientationchange'))
+    fireEvent.click(
+      within(player).getByRole('button', {
+        name: 'Exit window fullscreen',
+        hidden: true,
+      }),
+    )
+    expect(player.dataset.pageFullscreen).toBeUndefined()
+    act(() => {
+      vi.advanceTimersByTime(300)
+    })
+    expect(hidePopover).toHaveBeenCalledTimes(2)
+    expect(showPopover).toHaveBeenCalledTimes(3)
+  } finally {
+    vi.useRealTimers()
+    scrollTo.mockRestore()
+    setViewport(originalWidth, originalHeight)
+  }
+})

@@ -272,10 +272,12 @@ function Playback({
     const layer = stage.current
     if (!pageFullscreen || !layer) return
 
+    let promoted = false
     // Promote the playback layer while the outer player keeps its space in the page.
     if (typeof layer.showPopover === 'function') {
       layer.setAttribute('popover', 'manual')
       layer.showPopover()
+      promoted = typeof layer.hidePopover === 'function'
     }
     if (
       pointerType.current !== 'touch' &&
@@ -283,7 +285,62 @@ function Playback({
     ) {
       layer.focus({ preventScroll: true })
     }
-    return () => layer.removeAttribute('popover')
+
+    const view = layer.ownerDocument.defaultView ?? window
+    let lastLandscape = view.innerWidth > view.innerHeight
+    let resyncTimer: number | undefined
+
+    function resyncTopLayer() {
+      view.clearTimeout(resyncTimer)
+      resyncTimer = view.setTimeout(() => {
+        resyncTimer = undefined
+        lastLandscape = view.innerWidth > view.innerHeight
+        if (!layer?.isConnected) return
+        // Re-promote the popover so iOS PWA WebKit rebuilds its hit-test region
+        // against the post-rotation viewport.
+        if (promoted && layer.hasAttribute('popover')) {
+          const active = layer.ownerDocument.activeElement
+          const hadFocus =
+            active instanceof HTMLElement && layer.contains(active)
+          try {
+            layer.hidePopover()
+            layer.showPopover()
+            if (hadFocus && pointerType.current !== 'touch') {
+              active.focus({ preventScroll: true })
+            }
+          } catch {
+            // Ignore if the element is no longer eligible for top-layer promotion.
+          }
+        }
+        try {
+          view.scrollTo(view.scrollX, view.scrollY)
+        } catch {
+          // Ignore environments without scrollTo support.
+        }
+      }, 300)
+    }
+
+    function onViewportResize() {
+      const landscape = view.innerWidth > view.innerHeight
+      if (landscape !== lastLandscape) {
+        lastLandscape = landscape
+        resyncTopLayer()
+      }
+    }
+
+    view.addEventListener('orientationchange', resyncTopLayer)
+    view.screen?.orientation?.addEventListener?.('change', resyncTopLayer)
+    view.addEventListener('resize', onViewportResize)
+    view.visualViewport?.addEventListener('resize', onViewportResize)
+
+    return () => {
+      view.clearTimeout(resyncTimer)
+      view.removeEventListener('orientationchange', resyncTopLayer)
+      view.screen?.orientation?.removeEventListener?.('change', resyncTopLayer)
+      view.removeEventListener('resize', onViewportResize)
+      view.visualViewport?.removeEventListener('resize', onViewportResize)
+      layer.removeAttribute('popover')
+    }
   }, [pageFullscreen])
 
   useLayoutEffect(() => {

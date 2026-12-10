@@ -58,6 +58,12 @@
   }
 }
 
+@media (display-mode: standalone), (display-mode: fullscreen) {
+  .libmedia-player[data-page-fullscreen] > .lmp-stage {
+    --lmp-page-height: 100%;
+  }
+}
+
 .lmp-viewport,
 .lmp-surface {
   position: absolute;
