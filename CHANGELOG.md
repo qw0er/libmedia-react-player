@@ -3,6 +3,15 @@
 All notable changes to libmedia-react-player are documented here. Release dates
 and changes are based on the corresponding Git tags and commits.
 
+## [1.7.3] - 2026-12-10
+
+### Fixed
+
+- Re-promote the simulated page-fullscreen popover and flush viewport scroll
+  after orientation changes so player controls remain clickable when rotating
+  from portrait to landscape in iOS standalone PWAs, and avoid overriding
+  `inset: 0` with `100dvh` in `standalone` / `fullscreen` display modes.
+
 ## [1.7.2] - 2026-12-09
 
 ### Fixed
