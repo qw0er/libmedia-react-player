@@ -3,6 +3,20 @@
 All notable changes to libmedia-react-player are documented here. Release dates
 and changes are based on the corresponding Git tags and commits.
 
+## [1.7.4] - 2026-12-16
+
+### Changed
+
+- Open the playback test bench in a browser automatically with `npm run dev`.
+  On Linux, `npm run dev:vaapi` launches Chrome with VA-API video decoding enabled.
+
+### Fixed
+
+- Keep the portrait control layout when rotating a touch device to landscape.
+- Use bilinear filtering when rendering high-bit-depth video with WebGL.
+- Validate HTTP range offsets when resuming interrupted reads and handle stream
+  boundaries during recovery.
+
 ## [1.7.3] - 2026-12-10
 
 ### Fixed
@@ -208,6 +222,7 @@ and changes are based on the corresponding Git tags and commits.
   subtitles, a timeline, loading and buffering indicators, and keyboard controls.
 - Added playback commands and events for host applications.
 
+[1.7.4]: https://github.com/qw0er/libmedia-react-player/compare/v1.7.3...v1.7.4
 [1.7.1]: https://github.com/qw0er/libmedia-react-player/compare/v1.7.0...v1.7.1
 [1.7.0]: https://github.com/qw0er/libmedia-react-player/compare/v1.6.3...v1.7.0
 [1.6.0]: https://github.com/qw0er/libmedia-react-player/compare/v1.5.1...v1.6.0
