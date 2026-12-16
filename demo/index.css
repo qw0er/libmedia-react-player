@@ -100,13 +100,9 @@ body {
 }
 
 .stage {
-  margin-block: 1rem;
-  border-radius: 0.5rem;
+  width: 100%;
+  margin: 1rem auto;
   background: #000;
-}
-
-.screen {
-  margin-inline: auto;
 }
 
 .empty-preview {
@@ -365,6 +361,19 @@ body {
   margin-top: 0.75rem;
   gap: 0.5rem;
   overflow: auto;
+}
+
+@media (width < 40rem) {
+  .preview {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .stage {
+    justify-self: center;
+    width: calc(100% + 4rem + 2px);
+    margin-inline: 0;
+  }
 }
 
 @media (min-width: 40rem) {

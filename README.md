@@ -310,6 +310,12 @@ npm run setup:libmedia
 npm run dev
 ```
 
+On Linux, run `npm run dev:vaapi` to open the test bench in Google Chrome with
+VA-API video decoding enabled via ANGLE/OpenGL. The launcher uses a dedicated
+Chrome profile under the user cache directory so Chrome can apply the flags
+while your regular browser is open. Check **Video Acceleration Information** at
+`chrome://gpu` for codecs and resolutions supported by your GPU and driver.
+
 ### Playback test bench
 
 - Choose a fixture from `.temp/` or one of its subdirectories, open a local media file, or enter a media URL. Choose **Load source** to apply changes to subtitles, start position, initial audio, and HTTP settings.

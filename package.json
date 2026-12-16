@@ -19,7 +19,7 @@
   "scripts": {
     "setup:libmedia": "git submodule update --init --recursive && npm --prefix deps/libmedia ci --ignore-scripts && npm run build:libmedia",
     "build:libmedia": "npm --prefix deps/libmedia run build-avplayer-browser",
-    "dev": "vite",
+    "dev": "vite --open",
     "build": "vite build && tsc -p tsconfig.lib.json",
     "format": "biome format --write .",
     "lint": "biome lint .",
@@ -28,7 +28,8 @@
     "test": "npm run test:unit",
     "test:unit": "vitest run",
     "test:e2e": "playwright test",
-    "prepack": "npm run build"
+    "prepack": "npm run build",
+    "dev:vaapi": "BROWSER=./scripts/open-chrome-vaapi.js vite --open"
   },
   "dependencies": {
     "lucide-react": "^1.82.0"

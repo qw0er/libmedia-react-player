@@ -167,67 +167,65 @@ export default function App() {
                 </select>
               </label>
             </div>
-            <div className="stage">
-              <div
-                className="screen"
-                style={{
-                  maxWidth: viewport === 'fluid' ? undefined : Number(viewport),
-                }}
-              >
-                {active && options ? (
-                  <LibmediaPlayer
-                    key={active.revision}
-                    ref={player}
-                    src={active.src}
-                    sourceFormat={options.sourceFormat}
-                    mediaRequest={options.mediaRequest}
-                    externalSubtitles={options.externalSubtitles}
-                    initialPositionMs={options.initialPositionMs}
-                    initialPlaybackPreferences={
-                      options.initialPlaybackPreferences
+            <div
+              className="stage"
+              style={{
+                maxWidth: viewport === 'fluid' ? undefined : Number(viewport),
+              }}
+            >
+              {active && options ? (
+                <LibmediaPlayer
+                  key={active.revision}
+                  ref={player}
+                  src={active.src}
+                  sourceFormat={options.sourceFormat}
+                  mediaRequest={options.mediaRequest}
+                  externalSubtitles={options.externalSubtitles}
+                  initialPositionMs={options.initialPositionMs}
+                  initialPlaybackPreferences={
+                    options.initialPlaybackPreferences
+                  }
+                  onPlaybackStateChange={(event) => {
+                    setPlayback(event)
+                    if (event.status === 'loading') {
+                      setProgress(undefined)
+                      setTracks(undefined)
                     }
-                    onPlaybackStateChange={(event) => {
-                      setPlayback(event)
-                      if (event.status === 'loading') {
-                        setProgress(undefined)
-                        setTracks(undefined)
-                      }
-                      log('onPlaybackStateChange', eventDetails(event))
-                    }}
-                    onTimeUpdate={(event) => {
-                      setProgress(event)
-                      if (logProgress) log('onTimeUpdate', eventDetails(event))
-                    }}
-                    onReady={(event) => {
-                      setProgress(event)
-                      log('onReady', eventDetails(event))
-                    }}
-                    onSeeked={(event) => {
-                      setProgress(event)
-                      log('onSeeked', eventDetails(event))
-                    }}
-                    onEnded={(event) => {
-                      setProgress(event)
-                      log('onEnded', eventDetails(event))
-                    }}
-                    onTrackChange={(event) => {
-                      setTracks(event)
-                      log('onTrackChange', eventDetails(event))
-                    }}
-                    onError={(event) => log('onError', eventDetails(event))}
-                    onNextEpisode={() => {
-                      log('onNextEpisode', {
-                        fullscreen: Boolean(document.fullscreenElement),
-                      })
-                      chooser.current?.showModal()
-                    }}
-                  />
-                ) : (
-                  <div className="empty-preview">
-                    Load a sample, local file, or URL.
-                  </div>
-                )}
-              </div>
+                    log('onPlaybackStateChange', eventDetails(event))
+                  }}
+                  onTimeUpdate={(event) => {
+                    setProgress(event)
+                    if (logProgress) log('onTimeUpdate', eventDetails(event))
+                  }}
+                  onReady={(event) => {
+                    setProgress(event)
+                    log('onReady', eventDetails(event))
+                  }}
+                  onSeeked={(event) => {
+                    setProgress(event)
+                    log('onSeeked', eventDetails(event))
+                  }}
+                  onEnded={(event) => {
+                    setProgress(event)
+                    log('onEnded', eventDetails(event))
+                  }}
+                  onTrackChange={(event) => {
+                    setTracks(event)
+                    log('onTrackChange', eventDetails(event))
+                  }}
+                  onError={(event) => log('onError', eventDetails(event))}
+                  onNextEpisode={() => {
+                    log('onNextEpisode', {
+                      fullscreen: Boolean(document.fullscreenElement),
+                    })
+                    chooser.current?.showModal()
+                  }}
+                />
+              ) : (
+                <div className="empty-preview">
+                  Load a sample, local file, or URL.
+                </div>
+              )}
             </div>
             <dl className="readouts">
               <div>
