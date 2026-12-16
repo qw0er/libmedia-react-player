@@ -515,7 +515,13 @@
   white-space: nowrap;
 }
 
-@container (max-width: 480px) {
+@media (pointer: coarse) {
+  .lmp-stage {
+    --lmp-touch-layout: true;
+  }
+}
+
+@container (max-width: 480px) or style(--lmp-touch-layout: true) {
   .lmp-center-controls {
     --lmp-touch-transport: grid;
   }
@@ -563,16 +569,6 @@
 
   .libmedia-player[data-panel-open="true"] .lmp-controls {
     visibility: hidden;
-  }
-}
-
-@media (pointer: coarse) {
-  .lmp-center-controls {
-    --lmp-touch-transport: grid;
-  }
-
-  .libmedia-player .lmp-transport:not(:has(+ .lmp-next-episode)) {
-    display: none;
   }
 }
 

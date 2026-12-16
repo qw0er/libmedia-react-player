@@ -284,7 +284,7 @@
   display: none;
 }
 
-@container (max-width: 480px) {
+@container (max-width: 480px) or style(--lmp-touch-layout: true) {
   .libmedia-player .lmp-scrim {
     z-index: 3;
     background: rgb(0 0 0 / 44%);
@@ -330,7 +330,9 @@
   }
 }
 
-@container (300px <= width <= 480px) {
+@container (min-width: 300px) and (
+  (max-width: 480px) or style(--lmp-touch-layout: true)
+) {
   .lmp-panel[data-panel="settings"] .lmp-panel-body {
     display: grid;
     grid-template-columns: repeat(2, minmax(0, 1fr));

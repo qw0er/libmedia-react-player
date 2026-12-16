@@ -248,6 +248,21 @@ test.describe('touch controls', () => {
       .toMatchObject({ status: 'paused' })
   })
 
+  test('keeps the portrait controls after rotating to landscape', async ({
+    page,
+  }) => {
+    const player = page.getByRole('region', { name: 'Video player' })
+    const options = player.locator('.lmp-options')
+    await expect(options).toHaveCSS('position', 'absolute')
+
+    await page.setViewportSize({ width: 844, height: 390 })
+    expect((await player.boundingBox())?.width).toBeGreaterThan(480)
+    await expect(options).toHaveCSS('position', 'absolute')
+    await expect(player.locator('.lmp-volume')).toBeHidden()
+    await options.getByRole('button', { name: 'Settings', exact: true }).tap()
+    await expect(player.locator('.lmp-touch-volume input')).toBeVisible()
+  })
+
   test('taps to seek while paused and toggles subtitles after resuming', async ({
     page,
   }) => {
