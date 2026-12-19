@@ -3,6 +3,14 @@
 All notable changes to libmedia-react-player are documented here. Release dates
 and changes are based on the corresponding Git tags and commits.
 
+## [1.7.5] - 2026-12-19
+
+### Fixed
+
+- Allow play and pause during seeking. The play button updates immediately,
+  and the player applies the latest choice when the final seek settles.
+  Superseded `play()` and `pause()` requests reject with `AbortError`.
+
 ## [1.7.4] - 2026-12-16
 
 ### Changed
@@ -222,6 +230,7 @@ and changes are based on the corresponding Git tags and commits.
   subtitles, a timeline, loading and buffering indicators, and keyboard controls.
 - Added playback commands and events for host applications.
 
+[1.7.5]: https://github.com/qw0er/libmedia-react-player/compare/v1.7.4...v1.7.5
 [1.7.4]: https://github.com/qw0er/libmedia-react-player/compare/v1.7.3...v1.7.4
 [1.7.1]: https://github.com/qw0er/libmedia-react-player/compare/v1.7.0...v1.7.1
 [1.7.0]: https://github.com/qw0er/libmedia-react-player/compare/v1.6.3...v1.7.0
