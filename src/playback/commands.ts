@@ -7,6 +7,7 @@ import { seekTarget } from './source'
 import type { StyledSubtitleStatus } from './tracks'
 
 interface CommandCallbacks {
+  setDesiredPlaying: (playing: boolean | undefined) => void
   setBusy: (busy: boolean) => void
   setNotice: (notice: undefined) => void
   setPendingSeek: (positionMs: number | undefined) => void
@@ -22,6 +23,12 @@ interface SeekRequest {
 interface SeekBatch {
   session: PlaybackSession
   latest: SeekRequest
+  intent?: {
+    playing: boolean
+    promise: Promise<void>
+    apply: () => void
+    cancel: () => void
+  }
   diagnostic?: AbortController
 }
 
@@ -44,7 +51,7 @@ function abortWithSession<Result>(
 
 export function createPlaybackCommands(
   session: RefObject<PlaybackSession | null>,
-  { setBusy, setNotice, setPendingSeek }: CommandCallbacks,
+  { setBusy, setNotice, setPendingSeek, setDesiredPlaying }: CommandCallbacks,
 ) {
   let activeSeek: SeekBatch | undefined
 
@@ -91,12 +98,38 @@ export function createPlaybackCommands(
       } finally {
         if (current.active) {
           current.operation = undefined
+          if (operation === 'play' || operation === 'pause')
+            setDesiredPlaying(undefined)
           setBusy(false)
         }
       }
     })()
     current.operation = result
     return abortWithSession(current, result)
+  }
+
+  function deferPlayback(playing: boolean) {
+    const batch = activeSeek
+    if (
+      !batch ||
+      batch.session !== session.current ||
+      !batch.session.active ||
+      batch.session.status === 'error'
+    )
+      return
+    if (batch.intent?.playing === playing) return batch.intent.promise
+    batch.intent?.cancel()
+    let apply!: () => void
+    let cancel!: () => void
+    const promise = new Promise<void>((resolve, reject) => {
+      apply = () => resolve(playing ? controls.play() : controls.pause())
+      cancel = () =>
+        reject(new DOMException('Playback request replaced.', 'AbortError'))
+    })
+    const pending = abortWithSession(batch.session, promise)
+    batch.intent = { playing, promise: pending, apply, cancel }
+    setDesiredPlaying(playing)
+    return pending
   }
 
   async function processSeeks(batch: SeekBatch, duration: number) {
@@ -157,7 +190,10 @@ export function createPlaybackCommands(
       if (current.active) {
         current.operation = undefined
         setPendingSeek(undefined)
+        if (current.status === 'error') setDesiredPlaying(undefined)
         setBusy(false)
+        // Hand off the operation before notifying listeners that seeking ended.
+        batch.intent?.apply()
         current.setSeeking(false)
       }
     }
@@ -170,6 +206,8 @@ export function createPlaybackCommands(
 
   const controls: Omit<LibmediaPlayerHandle, 'retry' | 'getSnapshot'> = {
     play() {
+      const pending = deferPlayback(true)
+      if (pending) return pending
       return run(
         'play',
         'playFailed',
@@ -183,6 +221,8 @@ export function createPlaybackCommands(
       )
     },
     pause() {
+      const pending = deferPlayback(false)
+      if (pending) return pending
       if (
         session.current?.media?.live &&
         session.current.status === 'playing'
@@ -245,6 +285,16 @@ export function createPlaybackCommands(
   }
   return {
     controls,
+    togglePlay() {
+      const current = session.current
+      const desired =
+        activeSeek && activeSeek.session === current
+          ? activeSeek.intent?.playing
+          : undefined
+      return (desired ?? current?.status === 'playing')
+        ? controls.pause()
+        : controls.play()
+    },
     selectSubtitle(id: number) {
       return run('track', 'subtitleSelectionFailed', (current) =>
         current.tracks.selectSubtitle(id),

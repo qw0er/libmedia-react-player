@@ -56,7 +56,14 @@ export function PlayerControls({
   const text = usePlayerText()
   const { labels } = text
   const { duration, chapters, live } = media
-  const { status, busy, volume, captions, selectedSubtitle } = playback
+  const {
+    status,
+    transportStatus,
+    seekBlocked,
+    volume,
+    captions,
+    selectedSubtitle,
+  } = playback
   const VolumeIcon = volume > 0 ? Volume2 : VolumeX
   const FullscreenIcon = fullscreen ? Minimize : Maximize
   const WindowFullscreenIcon = windowFullscreen ? PanelTopClose : AppWindow
@@ -92,8 +99,8 @@ export function PlayerControls({
       <div className="lmp-row">
         <PlayButton
           className="lmp-button lmp-transport"
-          status={status}
-          disabled={busy || (status === 'playing' && live)}
+          status={transportStatus}
+          disabled={seekBlocked || (status === 'playing' && live)}
           onClick={onPlay}
         />
         {onNextEpisode && (

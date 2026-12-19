@@ -69,14 +69,13 @@ function SeekButton({
 
 export function CenterControls({
   status,
-  busy,
   seekBlocked,
   time,
   seekDuration,
   seekStepMs,
   onPlay,
   onSeek,
-}: Pick<PlaybackState, 'status' | 'busy' | 'seekBlocked'> & {
+}: Pick<PlaybackState, 'status' | 'seekBlocked'> & {
   time: number
   seekDuration: number
   seekStepMs: number
@@ -96,7 +95,7 @@ export function CenterControls({
       <PlayButton
         className="lmp-center"
         status={status}
-        disabled={busy}
+        disabled={seekBlocked}
         onClick={onPlay}
       />
       {seekDuration > 0 && (

@@ -489,6 +489,91 @@ it('shares the configured skip interval across controls and keeps menu changes a
   expect(onSeekStepChange).toHaveBeenCalledTimes(1)
 })
 
+it.each(['playing', 'paused'])(
+  'applies only the last toggle across repeated seeks while %s',
+  async (initial) => {
+    const ref = createRef<LibmediaPlayerHandle>()
+    const user = userEvent.setup()
+    render(<LibmediaPlayer ref={ref} src={source} />)
+    const player = await readyPlayer()
+    const controls = ref.current
+    if (!controls) throw new Error('Missing player')
+    await play(user, player)
+    if (initial === 'paused') await play(user, player)
+    const pause = vi.spyOn(TestPlayerRuntime.prototype, 'pause')
+    const resume = vi.spyOn(TestPlayerRuntime.prototype, 'play')
+    const gate = Promise.withResolvers<bigint>()
+    vi.spyOn(TestPlayerRuntime.prototype, 'seek').mockReturnValueOnce(
+      gate.promise,
+    )
+    let first!: Promise<unknown>
+    act(() => {
+      first = controls.seekTo(1000).catch((error) => error)
+    })
+    await play(user, player)
+    expect(
+      player.querySelector('.lmp-transport')?.getAttribute('aria-label'),
+    ).toBe(initial === 'playing' ? 'Play' : 'Pause')
+    fireEvent.keyDown(player, { key: 'k' })
+    expect(
+      player.querySelector('.lmp-transport')?.getAttribute('aria-label'),
+    ).toBe(initial === 'playing' ? 'Pause' : 'Play')
+    let latest!: Promise<number>
+    act(() => {
+      latest = controls.seekTo(3000)
+    })
+    await play(user, player)
+    expect(await first).toMatchObject({ name: 'AbortError' })
+    expect(controls.getSnapshot()).toMatchObject({
+      status: initial,
+      seeking: true,
+    })
+    expect(pause).not.toHaveBeenCalled()
+    expect(resume).not.toHaveBeenCalled()
+    await act(async () => {
+      gate.resolve(1000n)
+      await latest
+    })
+    expect(pause).toHaveBeenCalledTimes(initial === 'playing' ? 1 : 0)
+    expect(resume).toHaveBeenCalledTimes(initial === 'paused' ? 1 : 0)
+    expect(controls.getSnapshot().status).toBe(
+      initial === 'playing' ? 'paused' : 'playing',
+    )
+  },
+)
+
+it('cancels replaced playback requests and drops queued play on source change', async () => {
+  const ref = createRef<LibmediaPlayerHandle>()
+  const gate = Promise.withResolvers<bigint>()
+  vi.spyOn(TestPlayerRuntime.prototype, 'seek').mockReturnValueOnce(
+    gate.promise,
+  )
+  const start = vi.spyOn(TestPlayerRuntime.prototype, 'play')
+  const { rerender } = render(<LibmediaPlayer ref={ref} src={source} />)
+  await readyPlayer()
+  const controls = ref.current
+  if (!controls) throw new Error('Missing player')
+  let requests!: Promise<PromiseSettledResult<unknown>[]>
+  act(() => {
+    requests = Promise.allSettled([
+      controls.seekTo(1000),
+      controls.play(),
+      controls.pause(),
+      controls.play(),
+    ])
+  })
+  rerender(<LibmediaPlayer ref={ref} src="/replacement" />)
+  for (const result of await requests)
+    expect(result).toMatchObject({
+      status: 'rejected',
+      reason: { name: 'AbortError' },
+    })
+  gate.resolve(1000n)
+  await readyPlayer()
+  expect(start).not.toHaveBeenCalled()
+  expect(ref.current?.getSnapshot().seeking).toBe(false)
+})
+
 it.each(['success', 'failure'])(
   'uses the newest seek target after a superseded engine seek ends in %s',
   async (outcome) => {

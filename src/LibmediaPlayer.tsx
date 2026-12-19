@@ -215,7 +215,7 @@ function Playback({
     status,
     errorReason,
     position,
-    busy,
+    transportStatus,
     notice,
     captions,
     selectedSubtitle,
@@ -250,7 +250,7 @@ function Playback({
   const chapterIndex = chapters.findLastIndex(
     (chapter) => chapter.start <= time,
   )
-  const playing = status === 'playing'
+  const playing = transportStatus === 'playing'
   const loaded = media && status !== 'error'
   if (status === 'error' && pageFullscreen) setPageFullscreenMode(undefined)
   const holdControls = !playing || panelOpen || scrub !== undefined
@@ -622,7 +622,7 @@ function Playback({
             />
           )}
 
-        {loaded && (playing || status === 'paused') && (
+        {loaded && (playing || transportStatus === 'paused') && (
           <button
             className="lmp-surface"
             type="button"
@@ -647,8 +647,7 @@ function Playback({
 
         {loaded && (!playing || !media?.live) && (
           <CenterControls
-            status={status}
-            busy={busy}
+            status={transportStatus}
             seekBlocked={playback.seekBlocked}
             time={time}
             seekDuration={media?.live ? 0 : duration}

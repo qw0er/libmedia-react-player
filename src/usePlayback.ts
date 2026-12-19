@@ -70,6 +70,7 @@ export function usePlayback(
   const [media, setMedia] = useState<MediaInfo>()
   const [position, setPosition] = useState(0)
   const [pendingSeek, setPendingSeek] = useState<number>()
+  const [desiredPlaying, setDesiredPlaying] = useState<boolean>()
   const [busy, setBusy] = useState(false)
   const [notice, setNotice] = useState<PlaybackNotice>()
   const [tracks, setTracks] = useState<TrackSelection>({ captions: true })
@@ -142,6 +143,9 @@ export function usePlayback(
         },
         onDispose() {
           session.current = null
+          setDesiredPlaying(undefined)
+          setPendingSeek(undefined)
+          setBusy(false)
         },
         notify: (notify) => notify(listeners.current),
       },
@@ -210,7 +214,12 @@ export function usePlayback(
 
   const commands = useMemo(
     () =>
-      createPlaybackCommands(session, { setBusy, setNotice, setPendingSeek }),
+      createPlaybackCommands(session, {
+        setBusy,
+        setNotice,
+        setPendingSeek,
+        setDesiredPlaying,
+      }),
     [],
   )
   const { controls } = commands
@@ -261,6 +270,12 @@ export function usePlayback(
     buffering,
     position: pendingSeek ?? position,
     busy,
+    transportStatus:
+      desiredPlaying === undefined
+        ? status
+        : desiredPlaying
+          ? ('playing' as const)
+          : ('paused' as const),
     seekBlocked: busy && pendingSeek === undefined,
     notice,
     ...tracks,
@@ -270,11 +285,7 @@ export function usePlayback(
     volume,
     rate,
     togglePlay() {
-      const operation =
-        session.current?.status === 'playing'
-          ? controls.pause()
-          : controls.play()
-      void operation.catch(() => {})
+      void commands.togglePlay().catch(() => {})
     },
     seek(time: number) {
       void controls.seekTo(time).catch(() => {})
