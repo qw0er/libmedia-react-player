@@ -29,6 +29,7 @@ import type {
   LibmediaPlayerProps,
 } from './player-api'
 import { usePlayback } from './usePlayback'
+import { useScreenWakeLock } from './useScreenWakeLock'
 
 type FullscreenMode = 'native' | 'window'
 
@@ -251,6 +252,7 @@ function Playback({
     (chapter) => chapter.start <= time,
   )
   const playing = transportStatus === 'playing'
+  useScreenWakeLock(root, status === 'playing')
   const loaded = media && status !== 'error'
   if (status === 'error' && pageFullscreen) setPageFullscreenMode(undefined)
   const holdControls = !playing || panelOpen || scrub !== undefined

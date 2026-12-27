@@ -63,6 +63,59 @@ function play(user: ReturnType<typeof userEvent.setup>, player: HTMLElement) {
   return user.click(transport)
 }
 
+it('holds a screen wake lock during visible playback', async () => {
+  const firstLock = { released: false, release: vi.fn(async () => {}) }
+  const resumedLock = { released: false, release: vi.fn(async () => {}) }
+  const returnedLock = { released: false, release: vi.fn(async () => {}) }
+  const request = vi
+    .fn()
+    .mockResolvedValueOnce(firstLock)
+    .mockResolvedValueOnce(resumedLock)
+    .mockResolvedValueOnce(returnedLock)
+  vi.stubGlobal('navigator', { wakeLock: { request } })
+  const visibility = vi
+    .spyOn(document, 'visibilityState', 'get')
+    .mockReturnValue('visible')
+  const listen = vi.spyOn(TestPlayerRuntime.prototype, 'on')
+  const ref = createRef<LibmediaPlayerHandle>()
+  render(<LibmediaPlayer ref={ref} src={source} />)
+
+  const player = await readyPlayer()
+  expect(request).not.toHaveBeenCalled()
+  await act(async () => {
+    await ref.current?.play()
+  })
+  expect(request).toHaveBeenCalledExactlyOnceWith('screen')
+
+  await act(async () => {
+    await ref.current?.pause()
+  })
+  expect(firstLock.release).toHaveBeenCalledTimes(1)
+
+  await act(async () => {
+    await ref.current?.play()
+  })
+  expect(request).toHaveBeenNthCalledWith(2, 'screen')
+
+  visibility.mockReturnValue('hidden')
+  fireEvent(document, new Event('visibilitychange'))
+  expect(resumedLock.release).toHaveBeenCalledTimes(1)
+  expect(request).toHaveBeenCalledTimes(2)
+
+  visibility.mockReturnValue('visible')
+  await act(async () => {
+    fireEvent(document, new Event('visibilitychange'))
+  })
+  expect(player.dataset.status).toBe('playing')
+  expect(request).toHaveBeenNthCalledWith(3, 'screen')
+
+  const ended = listen.mock.calls.find(([event]) => event === 'ended')?.[1]
+  expect(ended).toBeDefined()
+  act(() => ended?.())
+  expect(player.dataset.status).toBe('ended')
+  expect(returnedLock.release).toHaveBeenCalledTimes(1)
+})
+
 it.each(['strict', 'legacy'])(
   'keeps playback silent for an unavailable %s audio selection',
   async (mode) => {
