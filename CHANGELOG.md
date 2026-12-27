@@ -3,6 +3,14 @@
 All notable changes to libmedia-react-player are documented here. Release dates
 and changes are based on the corresponding Git tags and commits.
 
+## [1.7.6] - 2026-12-27
+
+### Added
+
+- Request a screen wake lock during visible playback. Release it when playback
+  pauses or ends, and request it again when the page becomes visible if playback
+  is still active.
+
 ## [1.7.5] - 2026-12-19
 
 ### Fixed
@@ -230,6 +238,7 @@ and changes are based on the corresponding Git tags and commits.
   subtitles, a timeline, loading and buffering indicators, and keyboard controls.
 - Added playback commands and events for host applications.
 
+[1.7.6]: https://github.com/qw0er/libmedia-react-player/compare/v1.7.5...v1.7.6
 [1.7.5]: https://github.com/qw0er/libmedia-react-player/compare/v1.7.4...v1.7.5
 [1.7.4]: https://github.com/qw0er/libmedia-react-player/compare/v1.7.3...v1.7.4
 [1.7.1]: https://github.com/qw0er/libmedia-react-player/compare/v1.7.0...v1.7.1

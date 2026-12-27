@@ -22,6 +22,14 @@ export default function App() {
 - **Subtitles** — Use **CC** to toggle captions. Select tracks and adjust subtitle delay in **Settings**.
 - **Keyboard** — Click anywhere in the player or tab to it. **Space** or **K** plays or pauses, **← / →** seeks five seconds, **M** mutes, **C** toggles captions, **F** toggles fullscreen, and **Esc** closes an open menu or exits page fullscreen. Click outside the player to release its shortcuts.
 
+## Screen Wake Lock
+
+On supported browsers, the player uses Screen Wake Lock to keep the screen on
+during visible playback in a secure context such as HTTPS. It releases the lock
+when playback pauses or ends, or when the page becomes hidden. If playback is
+still active when the page becomes visible, the player requests the lock again.
+Playback continues even if the browser denies the request.
+
 ## Formats and decoding
 
 | Category                  | Examples                                            |
