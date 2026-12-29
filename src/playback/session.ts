@@ -510,6 +510,10 @@ export function startPlaybackSession(
       if (stream !== undefined) await tracks.selectAudio(stream, false)
     }
     if (!active || playback.status !== 'loading') return
+    const volume = initialPlaybackPreferences?.volume
+    tracks.setVolume(
+      volume !== undefined && volume >= 0 && volume <= 1 ? volume : 1,
+    )
     const rate = initialPlaybackPreferences?.playbackRate
     if (!media.live && rate !== undefined && rate >= 0.5 && rate <= 2)
       player.setPlaybackRate(rate)

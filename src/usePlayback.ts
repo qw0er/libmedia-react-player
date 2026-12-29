@@ -230,7 +230,10 @@ export function usePlayback(
   const { controls } = commands
 
   function changeVolume(level: number) {
-    session.current?.tracks.setVolume(level)
+    const current = session.current
+    if (!current?.active || current.status === 'error') return
+    current.tracks.setVolume(level)
+    reportPreferenceChange(current, { volume: level })
   }
 
   function reportPreferenceChange(
@@ -326,8 +329,11 @@ export function usePlayback(
         )
         .catch(() => {})
     },
-    toggleMute: () =>
-      changeVolume(volume > 0 ? 0 : (session.current?.tracks.lastVolume ?? 1)),
+    toggleMute() {
+      const current = session.current
+      if (!current?.active || current.status === 'error') return
+      current.tracks.setVolume(volume > 0 ? 0 : current.tracks.lastVolume)
+    },
     changeRate(value: number) {
       const current = session.current
       if (!current?.active || current.status === 'error') return

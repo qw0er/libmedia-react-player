@@ -342,6 +342,41 @@ it('reports network failures accurately when the diagnostic range probe still re
   )
 })
 
+it('restores volume and reports slider changes without treating mute as a preference', async () => {
+  const user = userEvent.setup()
+  const setVolume = vi.spyOn(TestPlayerRuntime.prototype, 'setVolume')
+  const onPlaybackPreferenceChange = vi.fn()
+  try {
+    render(
+      <LibmediaPlayer
+        src={source}
+        initialPlaybackPreferences={{ volume: 0.4 }}
+        onPlaybackPreferenceChange={onPlaybackPreferenceChange}
+      />,
+    )
+    const player = await readyPlayer()
+    expect(setVolume).toHaveBeenLastCalledWith(0.4, true)
+    await play(user, player)
+    expect(onPlaybackPreferenceChange).not.toHaveBeenCalled()
+
+    const [slider] = within(player).getAllByRole<HTMLInputElement>('slider', {
+      name: 'Volume',
+    })
+    if (!slider) throw new Error('The volume slider is missing.')
+    expect(slider.value).toBe('0.4')
+    fireEvent.change(slider, { target: { value: '0.6' } })
+    await user.click(within(player).getByRole('button', { name: 'Mute' }))
+    expect(setVolume).toHaveBeenLastCalledWith(0, true)
+    await user.click(within(player).getByRole('button', { name: 'Unmute' }))
+    expect(setVolume).toHaveBeenLastCalledWith(0.6, true)
+    expect(onPlaybackPreferenceChange).toHaveBeenCalledExactlyOnceWith(
+      expect.objectContaining({ changes: { volume: 0.6 } }),
+    )
+  } finally {
+    setVolume.mockRestore()
+  }
+})
+
 it('restores preferences and only reports user choices across retry and source changes', async () => {
   const user = userEvent.setup()
   const ref = createRef<LibmediaPlayerHandle>()

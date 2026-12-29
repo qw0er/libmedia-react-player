@@ -130,6 +130,8 @@ export interface LibmediaPlaybackPreferences {
   subtitles?: LibmediaSubtitlePreference
   /** Playback speed from 0.5 to 2. Live sources ignore this setting. */
   playbackRate?: number
+  /** Volume from 0 to 1. Defaults to 1. */
+  volume?: number
 }
 
 export interface LibmediaPlaybackPreferenceChangeEvent
