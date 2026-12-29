@@ -392,6 +392,7 @@ it('restores preferences and only reports user choices across retry and source c
       language: 'eng',
     },
     playbackRate: 1.25,
+    subtitleDelayMs: -200,
   }
   const props = {
     ref,
@@ -434,6 +435,15 @@ it('restores preferences and only reports user choices across retry and source c
   await user.click(captions)
   await user.click(within(player).getByRole('button', { name: 'Settings' }))
   const settings = within(player).getByRole('region', { name: 'Settings' })
+  await user.click(within(settings).getByRole('button', { name: /^Subtitles/ }))
+  expect(within(player).getByText('-200 ms')).toBeTruthy()
+  await user.click(
+    within(player).getByRole('button', { name: 'Increase subtitle delay' }),
+  )
+  expect(within(player).getByText('-100 ms')).toBeTruthy()
+  await user.click(
+    within(player).getByRole('button', { name: 'Back to settings' }),
+  )
   await user.click(within(settings).getByRole('button', { name: /^Audio/ }))
   const audio = within(player).getByRole('region', { name: 'Audio' })
   await user.click(within(audio).getByRole('button', { name: 'Off' }))
@@ -459,6 +469,7 @@ it('restores preferences and only reports user choices across retry and source c
         },
       },
       { subtitles: { enabled: false } },
+      { subtitleDelayMs: -100 },
       { audio: null },
       { playbackRate: 1.5 },
     ].map((changes) => [{ src: source, sessionId, changes }]),
@@ -507,7 +518,7 @@ it('restores preferences and only reports user choices across retry and source c
       subtitle: expect.objectContaining({ language: 'eng' }),
     }),
   )
-  expect(onPlaybackPreferenceChange).toHaveBeenCalledTimes(5)
+  expect(onPlaybackPreferenceChange).toHaveBeenCalledTimes(6)
   expect(onError).not.toHaveBeenCalled()
 })
 

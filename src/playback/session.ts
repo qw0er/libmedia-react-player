@@ -511,6 +511,10 @@ export function startPlaybackSession(
     }
     if (!active || playback.status !== 'loading') return
     const volume = initialPlaybackPreferences?.volume
+    const delay = initialPlaybackPreferences?.subtitleDelayMs
+    tracks.setSubtitleDelay(
+      delay !== undefined && Number.isSafeInteger(delay) ? delay : 0,
+    )
     tracks.setVolume(
       volume !== undefined && volume >= 0 && volume <= 1 ? volume : 1,
     )

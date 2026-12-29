@@ -128,7 +128,7 @@ Use `sourceFormat` when the URL has no file extension. The player applies `media
 | `seekStepMs`                 | Skip distance in positive whole milliseconds. Defaults to 5000                     |
 | `onSeekStepChange`           | Receives the new interval in milliseconds when the viewer changes it in Settings   |
 | `initialAudio`               | Deprecated. Use `initialPlaybackPreferences.audio` for exact selection or silence  |
-| `initialPlaybackPreferences` | Saved audio, subtitle, and speed preferences applied when a source loads           |
+| `initialPlaybackPreferences` | Saved audio, volume, subtitle, delay, and speed preferences applied on load        |
 | `locale`                     | Built-in interface language. Defaults to `en`, with `zh-CN` for Simplified Chinese |
 | `labels`                     | Override control text and accessible names from the selected locale                |
 | `className`                  | Additional CSS class on the player root                                            |
@@ -223,6 +223,8 @@ Load preferences in the host before rendering the player. Pass them in
   `{ enabled: true }` to use the engine's default caption track.
   Set `audio: null` for silence. Omit a field to keep the default. Playback
   rates from 0.5 to 2 apply to on-demand sources.
+- Store `subtitleDelayMs` per media resource. This signed integer is the viewer's
+  adjustment in milliseconds. The player adds each sidecar's own offset separately.
 - For an exact audio requirement, set `audio: { streamIndex, strict: true }`.
   If that stream is unavailable, playback starts silently and reports a
   nonfatal track error. This is the replacement for `initialAudio={streamIndex}`.

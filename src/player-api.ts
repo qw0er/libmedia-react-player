@@ -132,6 +132,8 @@ export interface LibmediaPlaybackPreferences {
   playbackRate?: number
   /** Volume from 0 to 1. Defaults to 1. */
   volume?: number
+  /** Signed viewer adjustment in milliseconds, added to any sidecar offset. */
+  subtitleDelayMs?: number
 }
 
 export interface LibmediaPlaybackPreferenceChangeEvent

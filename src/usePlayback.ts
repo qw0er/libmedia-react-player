@@ -346,7 +346,11 @@ export function usePlayback(
       reportPreferenceChange(current, { playbackRate })
     },
     changeDelay(value: number) {
-      session.current?.tracks.setSubtitleDelay(value)
+      const current = session.current
+      if (!current?.active || current.status === 'error') return
+      if (!Number.isSafeInteger(value)) return
+      current.tracks.setSubtitleDelay(value)
+      reportPreferenceChange(current, { subtitleDelayMs: value })
     },
   }
 }
