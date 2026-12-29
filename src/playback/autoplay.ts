@@ -44,6 +44,9 @@ export async function startPlayback(
     ) {
       // A media element can reject play after libmedia starts its pipeline.
       // Prepare that instance again so the next Play can start it.
+      if (playback.subtitleAttachment)
+        await Promise.allSettled([playback.subtitleAttachment])
+      signal.throwIfAborted()
       await player.stop(true)
       signal.throwIfAborted()
       await reloadSource()

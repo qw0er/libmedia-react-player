@@ -2,6 +2,7 @@ import type { BundledPlayer } from '../bundledPlayer'
 import type { PlaybackNotice } from '../locales'
 import type {
   ExternalSubtitleTrack,
+  LibmediaExternalSubtitleLoader,
   LibmediaPlaybackPreferences,
   LibmediaRequestOptions,
 } from '../player-api'
@@ -18,6 +19,7 @@ export interface PlaybackSource {
   sourceFormat?: string
   mediaRequest?: LibmediaRequestOptions
   externalSubtitles: readonly ExternalSubtitleTrack[]
+  loadExternalSubtitles?: LibmediaExternalSubtitleLoader
   initialPositionMs?: number
   initialPlaybackPreferences?: LibmediaPlaybackPreferences
 }
@@ -35,24 +37,51 @@ export async function loadSource(
     signal,
   })
 
-  const sidecars = new Map<number, ExternalSubtitleTrack>()
-  const bitmapSidecars: Omit<TrackStream, 'index'>[] = []
+  const subtitles = createExternalSubtitleTracks(player)
   let sidecarDeadline: AbortSignal | undefined
   for (const [index, track] of source.externalSubtitles.entries()) {
     if (!canLoadSidecars()) break
-    const { src, content, format, label, language } = track
-    const count = player.getStreams().length
+    if (track.content === undefined) {
+      sidecarDeadline ??= AbortSignal.timeout(sidecarTimeoutMs)
+    }
     try {
+      await subtitles.add(track, signal, sidecarDeadline)
+    } catch {
+      onSubtitleError({ externalSubtitleTrack: index + 1 })
+    }
+  }
+  return subtitles
+}
+
+function createExternalSubtitleTracks(player: BundledPlayer) {
+  const sidecars = new Map<number, ExternalSubtitleTrack>()
+  const bitmapSidecars: Omit<TrackStream, 'index'>[] = []
+  let count = 0
+
+  return {
+    sidecars,
+    bitmapSidecars,
+    async add(
+      track: ExternalSubtitleTrack,
+      signal: AbortSignal,
+      deadline?: AbortSignal,
+    ) {
+      signal.throwIfAborted()
+      if (
+        track.id &&
+        [...sidecars.values()].some((loaded) => loaded.id === track.id)
+      )
+        return
+      const index = count++
+      const { src, content, format, label, language } = track
       if (bitmapSidecarFormat(track)) {
         // Libmedia uses -1 for no selection. Bitmap sidecars have no demux stream.
         const id = -2 - index
         sidecars.set(id, track)
         bitmapSidecars.push({ id, metadata: { title: label, language } })
-        continue
+        return id
       }
-      if (content === undefined) {
-        sidecarDeadline ??= AbortSignal.timeout(sidecarTimeoutMs)
-      }
+      const streamCount = player.getStreams().length
       await player.loadExternalSubtitle(
         {
           source:
@@ -66,16 +95,17 @@ export async function loadSource(
           lang: language,
         },
         signal,
-        content === undefined ? sidecarDeadline : undefined,
+        content === undefined
+          ? (deadline ?? AbortSignal.timeout(sidecarTimeoutMs))
+          : undefined,
       )
-    } catch {
-      onSubtitleError({ externalSubtitleTrack: index + 1 })
-      continue
-    }
-    const stream = player.getStreams()[count]
-    if (stream?.mediaType === 'Subtitle') sidecars.set(stream.id, track)
+      signal.throwIfAborted()
+      const stream = player.getStreams()[streamCount]
+      if (stream?.mediaType !== 'Subtitle') return
+      sidecars.set(stream.id, track)
+      return stream.id
+    },
   }
-  return { sidecars, bitmapSidecars }
 }
 
 function metadataText(value: unknown) {
@@ -111,8 +141,6 @@ export function readMedia(
   bitmapSidecars: Omit<TrackStream, 'index'>[],
 ) {
   const streams = player.getStreams()
-  const nextStreamIndex =
-    streams.reduce((max, stream) => Math.max(max, stream.index), -1) + 1
   const video = streams.find(
     (stream) => stream.mediaType === 'Video',
   )?.codecparProxy
@@ -140,19 +168,30 @@ export function readMedia(
     videoAspectRatio:
       video?.width && video.height ? video.width / video.height : undefined,
     audio: readTracks(streams.filter((stream) => stream.mediaType === 'Audio')),
-    subtitles: readTracks([
-      ...streams.filter(
-        (stream) =>
-          stream.mediaType === 'Subtitle' &&
-          (supportedCodecs.includes(stream.codecparProxy.codecId) ||
-            player.embeddedBitmapSubtitleFormat(stream.id)),
-      ),
-      ...bitmapSidecars.map((stream, index) => ({
-        ...stream,
-        index: nextStreamIndex + index,
-      })),
-    ]),
+    subtitles: readSubtitleTracks(player, supportedCodecs, bitmapSidecars),
   }
+}
+
+export function readSubtitleTracks(
+  player: BundledPlayer,
+  supportedCodecs: number[],
+  bitmapSidecars: Omit<TrackStream, 'index'>[],
+) {
+  const streams = player.getStreams()
+  const nextStreamIndex =
+    streams.reduce((max, stream) => Math.max(max, stream.index), -1) + 1
+  return readTracks([
+    ...streams.filter(
+      (stream) =>
+        stream.mediaType === 'Subtitle' &&
+        (supportedCodecs.includes(stream.codecparProxy.codecId) ||
+          player.embeddedBitmapSubtitleFormat(stream.id)),
+    ),
+    ...bitmapSidecars.map((stream, index) => ({
+      ...stream,
+      index: nextStreamIndex + index,
+    })),
+  ])
 }
 
 export type MediaInfo = ReturnType<typeof readMedia>

@@ -120,6 +120,26 @@ test('renders the preferred external SRT track during real playback', async ({
   await expect(page.getByTestId('errors')).toHaveText('[]')
 })
 
+test('restores an external subtitle preference when the sidecar arrives during playback', async ({
+  page,
+}) => {
+  await page.goto('/test/e2e/?late-sidecar')
+  const player = page.getByRole('region', { name: 'Video player' })
+  await expect(player).toHaveAttribute('data-status', 'ready')
+  await player.locator('.lmp-center').click()
+  await expect(player).toHaveAttribute('data-status', 'playing')
+  const session = (await playbackState(page))?.sessionId
+  expect(session).toBeTruthy()
+
+  const cue = player.getByText('Fixture sidecar cue', { exact: true })
+  await expect(cue).toBeHidden()
+  await page.getByRole('button', { name: 'Release sidecar' }).click()
+  await expect(cue).toBeVisible()
+  await expect(player).toHaveAttribute('data-status', 'playing')
+  expect((await playbackState(page))?.sessionId).toBe(session)
+  await expect(page.getByTestId('errors')).toHaveText('[]')
+})
+
 test('recovers an embedded SubRip cue across a Matroska cluster seek', async ({
   page,
 }) => {

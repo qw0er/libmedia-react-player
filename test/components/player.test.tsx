@@ -63,6 +63,46 @@ function play(user: ReturnType<typeof userEvent.setup>, player: HTMLElement) {
   return user.click(transport)
 }
 
+it('starts fetching sidecars during media loading and aborts stale results on replacement', async () => {
+  const pending = Promise.withResolvers<void>()
+  const fetchSidecar = Promise.withResolvers<void>()
+  const load = vi
+    .spyOn(TestPlayerRuntime.prototype, 'load')
+    .mockReturnValueOnce(pending.promise)
+  const attach = vi.spyOn(TestPlayerRuntime.prototype, 'loadExternalSubtitle')
+  const onReady = vi.fn()
+  const receiveSignal = vi.fn()
+  const view = render(
+    <LibmediaPlayer
+      src={source}
+      onReady={onReady}
+      loadExternalSubtitles={async ({ signal, addTrack }) => {
+        receiveSignal(signal)
+        await fetchSidecar.promise
+        await addTrack(sidecar)
+      }}
+    />,
+  )
+  await waitFor(() => expect(receiveSignal).toHaveBeenCalledOnce())
+  await waitFor(() => expect(load).toHaveBeenCalledOnce())
+  expect(onReady).not.toHaveBeenCalled()
+
+  view.rerender(<LibmediaPlayer src="/replacement" onReady={onReady} />)
+  const signal = receiveSignal.mock.calls[0]?.[0] as AbortSignal
+  expect(signal.aborted).toBe(true)
+  await act(async () => {
+    fetchSidecar.resolve()
+    pending.resolve()
+  })
+  await readyPlayer()
+  expect(attach).not.toHaveBeenCalled()
+  expect(onReady).toHaveBeenCalledExactlyOnceWith(
+    expect.objectContaining({ src: '/replacement' }),
+  )
+  load.mockRestore()
+  attach.mockRestore()
+})
+
 it('holds a screen wake lock during visible playback', async () => {
   const firstLock = { released: false, release: vi.fn(async () => {}) }
   const resumedLock = { released: false, release: vi.fn(async () => {}) }

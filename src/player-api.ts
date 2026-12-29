@@ -231,6 +231,12 @@ export interface LibmediaPlayerEvents {
 
 export type LibmediaLocale = 'en' | 'zh-CN'
 
+/** Fetch tracks for one session and submit each track as soon as it is available. */
+export type LibmediaExternalSubtitleLoader = (options: {
+  signal: AbortSignal
+  addTrack(track: ExternalSubtitleTrack): Promise<void>
+}) => Promise<void>
+
 export interface LibmediaPlayerProps extends LibmediaPlayerEvents {
   ref?: Ref<LibmediaPlayerHandle>
   src: string
@@ -239,6 +245,8 @@ export interface LibmediaPlayerProps extends LibmediaPlayerEvents {
   /** HTTP options for requests made for the media source. */
   mediaRequest?: LibmediaRequestOptions
   externalSubtitles?: readonly ExternalSubtitleTrack[]
+  /** Captured for the source. Runs alongside media loading and appends tracks without restarting playback. */
+  loadExternalSubtitles?: LibmediaExternalSubtitleLoader
   /** Applied once when the source loads. Use seekTo to change position later. */
   initialPositionMs?: number
   /**

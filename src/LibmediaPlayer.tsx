@@ -41,6 +41,7 @@ export type {
   LibmediaAudioTrack,
   LibmediaControlLabels,
   LibmediaErrorReason,
+  LibmediaExternalSubtitleLoader,
   LibmediaInitialPositionResult,
   LibmediaLocale,
   LibmediaPlaybackPreferenceChangeEvent,
@@ -157,6 +158,7 @@ function Playback({
   sourceFormat,
   mediaRequest,
   externalSubtitles = [],
+  loadExternalSubtitles,
   initialPositionMs,
   initialAudio,
   initialPlaybackPreferences,
@@ -169,6 +171,7 @@ function Playback({
   ...events
 }: LibmediaPlayerProps & { seekStep: SeekStepSettings }) {
   const [subtitleSources] = useState(() => externalSubtitles)
+  const [subtitleLoader] = useState(() => loadExternalSubtitles)
   const [request] = useState(() =>
     mediaRequest
       ? {
@@ -197,6 +200,7 @@ function Playback({
     sourceFormat,
     request,
     subtitleSources,
+    subtitleLoader,
     initialPosition,
     initialPreferences,
     events,

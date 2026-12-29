@@ -61,6 +61,7 @@ const en = {
     seekFailed: 'Could not seek.',
     audioSelectionFailed: 'Could not select the requested audio stream.',
     subtitleSelectionFailed: 'Could not switch subtitle tracks.',
+    externalSubtitlesFailed: 'Could not load external subtitles.',
     audioUnavailable: 'The requested audio stream is unavailable.',
     bitmapSubtitleFailed: 'Could not render the bitmap subtitle track.',
     styledSubtitleFallback:
@@ -150,6 +151,7 @@ const zhCN = {
     seekFailed: '无法调整播放进度。',
     audioSelectionFailed: '无法选择指定音轨。',
     subtitleSelectionFailed: '无法切换字幕轨。',
+    externalSubtitlesFailed: '无法加载外挂字幕。',
     audioUnavailable: '指定音轨不可用。',
     bitmapSubtitleFailed: '无法渲染图形字幕。',
     styledSubtitleFallback: '无法渲染样式字幕，已改用 libmedia 渲染此字幕轨。',

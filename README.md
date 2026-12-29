@@ -94,6 +94,7 @@ For external ASS/SSA, use `renderer: 'styled'` to load JASSUB when the viewer se
 />
 ```
 
+- Use `loadExternalSubtitles` for sidecar I/O that should run alongside video loading. Call its `addTrack(track)` for each available track. The player adds it to the active session after media preparation and aborts the loader signal when the session changes.
 - `offsetMs` adjusts one sidecar. Positive values delay its cues. The viewer's subtitle delay is added to that offset.
 - While embedded ASS resources load, the native renderer may miss a cue already active at the resume position.
 

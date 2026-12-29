@@ -5,6 +5,7 @@ import {
   playerLocales,
 } from '../locales'
 import type {
+  ExternalSubtitleTrack,
   LibmediaErrorReason,
   LibmediaPlaybackProgress,
   LibmediaPlaybackState,
@@ -20,6 +21,7 @@ import {
   type MediaInfo,
   type PlaybackSource,
   readMedia,
+  readSubtitleTracks,
   seekTarget,
 } from './source'
 import {
@@ -48,6 +50,7 @@ export interface PlaybackSession {
   status: LibmediaPlaybackStatus
   media?: MediaInfo
   operation?: Promise<unknown>
+  subtitleAttachment?: Promise<number | undefined>
   seeking: boolean
   suppressEnd: boolean
   tracks: PlaybackTracks
@@ -86,6 +89,7 @@ interface SessionCallbacks {
   getBuffering: () => boolean
   clearBuffering: () => void
   onReady: (session: PlaybackSession, media: MediaInfo) => void
+  onMediaChange?: (media: MediaInfo) => void
   onDispose: () => void
   notify: EmitEvent
 }
@@ -100,11 +104,16 @@ export function startPlaybackSession(
   const mediaUrl = new URL(src, document.baseURI).href
   const lifetime = new AbortController()
   const { signal } = lifetime
+  const subtitleLifetime = new AbortController()
+  const subtitleSignal = AbortSignal.any([signal, subtitleLifetime.signal])
   let active = true
   let observer: ResizeObserver | undefined
   let current: PlaybackSession | undefined
   let lastReportedState: LibmediaPlaybackState | undefined
   let reportedFailure = false
+  let appendSubtitle:
+    | ((track: ExternalSubtitleTrack) => Promise<void>)
+    | undefined
 
   function emit(notify: Parameters<EmitEvent>[0]) {
     // Host code can issue new commands without interrupting the engine's event dispatch.
@@ -148,6 +157,7 @@ export function startPlaybackSession(
   ) {
     if (!active || reportedFailure) return
     reportedFailure = true
+    subtitleLifetime.abort()
     callbacks.setErrorReason(undefined)
     // Shut down the engine's UI immediately; classification only enriches the
     // public error, which Anishelf needs before it decides how to recover.
@@ -335,20 +345,101 @@ export function startPlaybackSession(
     }
     current = playback
 
+    const externalSubtitles = [...source.externalSubtitles]
+    let subtitles: Awaited<ReturnType<typeof loadSource>>
+
     async function load() {
-      const { sidecars, bitmapSidecars } = await loadSource(
+      subtitles = await loadSource(
         player,
-        source,
+        { ...source, externalSubtitles },
         signal,
         () => active && playback.status !== 'error',
         (notice) => playback.reportError('track', notice, false),
       )
       if (!active || playback.status === 'error') return
-      tracks.setSidecars(sidecars)
-      const media = readMedia(player, AVPlayerSupportedCodecs, bitmapSidecars)
+      tracks.setSidecars(subtitles.sidecars)
+      const media = readMedia(
+        player,
+        AVPlayerSupportedCodecs,
+        subtitles.bitmapSidecars,
+      )
       playback.media = media
       tracks.prepareSubtitles(initialPlaybackPreferences?.subtitles)
       return media
+    }
+
+    let subtitleNumber = externalSubtitles.length
+    async function waitForTransport() {
+      while (playback.operation && !subtitleSignal.aborted) {
+        await Promise.allSettled([playback.operation])
+      }
+    }
+
+    appendSubtitle = async (track) => {
+      // Avoid modifying the stream list during an in-flight seek or reload.
+      await waitForTransport()
+      if (
+        subtitleSignal.aborted ||
+        playback.status === 'error' ||
+        !playback.media
+      )
+        return
+      const number = ++subtitleNumber
+      try {
+        const attachment = attachSubtitle(track, playback.media)
+        playback.subtitleAttachment = attachment
+        const id = await attachment
+        if (id === undefined) return
+
+        // Autoplay recovery can rebuild the stream list while a track is being added.
+        await waitForTransport()
+        if (subtitleSignal.aborted || subtitles.sidecars.get(id) !== track)
+          return
+        await tracks.restoreLateSubtitle(
+          id,
+          initialPlaybackPreferences?.subtitles,
+        )
+      } catch {
+        if (!subtitleSignal.aborted)
+          playback.reportError(
+            'track',
+            { externalSubtitleTrack: number },
+            false,
+          )
+      } finally {
+        playback.subtitleAttachment = undefined
+      }
+    }
+
+    async function attachSubtitle(
+      track: ExternalSubtitleTrack,
+      currentMedia: MediaInfo,
+    ) {
+      const id = await subtitles.add(track, subtitleSignal)
+      if (id === undefined || subtitleSignal.aborted) return
+      externalSubtitles.push(track)
+      const previous = currentMedia.subtitles
+      const next = readSubtitleTracks(
+        player,
+        AVPlayerSupportedCodecs,
+        subtitles.bitmapSidecars,
+      )
+      const media = {
+        ...currentMedia,
+        subtitles: next.map(
+          (track) =>
+            previous.find(
+              (prior) =>
+                prior.id === track.id &&
+                prior.streamIndex === track.streamIndex &&
+                prior.number === track.number,
+            ) ?? track,
+        ),
+      }
+      playback.media = media
+      callbacks.onMediaChange?.(media)
+      tracks.syncTracks()
+      return id
     }
 
     player
@@ -481,6 +572,29 @@ export function startPlaybackSession(
     void reportFatalFailure('load', 'Could not load the video.', error)
   })
 
+  let subtitleQueue = loading
+  if (source.loadExternalSubtitles) {
+    const addTrack = (track: ExternalSubtitleTrack) => {
+      subtitleQueue = subtitleQueue.then(async () => {
+        if (!subtitleSignal.aborted) await appendSubtitle?.(track)
+      })
+      return subtitleQueue
+    }
+    void Promise.resolve()
+      .then(() => {
+        if (!subtitleSignal.aborted)
+          return source.loadExternalSubtitles?.({
+            signal: subtitleSignal,
+            addTrack,
+          })
+      })
+      .catch(async () => {
+        await loading
+        if (!subtitleSignal.aborted)
+          current?.reportError('track', 'externalSubtitlesFailed', false)
+      })
+  }
+
   return function dispose() {
     active = false
     observer?.disconnect()
@@ -491,7 +605,7 @@ export function startPlaybackSession(
     )
     // AVPlayer may still be unwinding a Worker call. Destroy only this
     // instance when it settles, independently of the replacement session.
-    void Promise.allSettled([loading, current?.operation])
+    void Promise.allSettled([subtitleQueue, current?.operation])
       .then(() => current?.player.destroy())
       .catch(() => {})
   }

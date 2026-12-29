@@ -102,6 +102,7 @@ export function createPlaybackTracks(
   let verifiedAudio = false
   let audioSilent = false
   let preferredSubtitleId: number | undefined
+  let userChoseSubtitle = false
   let captions = true
   let userVolume = 1
   let lastVolume = 1
@@ -316,7 +317,7 @@ export function createPlaybackTracks(
     }
   }
 
-  async function selectSubtitle(id: number) {
+  async function applySubtitle(id: number) {
     const { player, media } = getPlayback()
     if (!media?.subtitles.some((track) => track.id === id)) throw new Error()
     if (bitmapFormat(id)) {
@@ -327,10 +328,44 @@ export function createPlaybackTracks(
       if (id !== player.getSelectedSubtitleStreamId()) throw new Error()
       selectedBitmapId = undefined
     }
-    setCaptions(true)
+    captions = true
+    syncTracks()
+  }
+
+  async function selectSubtitle(id: number) {
+    userChoseSubtitle = true
+    await applySubtitle(id)
+  }
+
+  async function restoreLateSubtitle(
+    id: number,
+    preference?: LibmediaSubtitlePreference,
+  ) {
+    if (userChoseSubtitle || !preference?.enabled) return
+    const { media, player, status } = getPlayback()
+    const subtitles = media?.subtitles ?? []
+    const exact = subtitles.find((track) =>
+      preference.externalSubtitleId
+        ? sidecars.get(track.id)?.id === preference.externalSubtitleId
+        : !sidecars.has(track.id) &&
+          track.streamIndex === preference.streamIndex,
+    )
+    const track =
+      exact ?? preferredLanguageTrack(subtitles, preference.language)
+    if (track?.id !== id) return
+    if (status === 'ready') {
+      const bitmap = bitmapFormat(id)
+      preferredSubtitleId = bitmap ? undefined : id
+      selectedBitmapId = bitmap ? id : undefined
+    } else if (
+      (selectedBitmapId ?? player.getSelectedSubtitleStreamId()) !== id
+    ) {
+      await applySubtitle(id)
+    }
   }
 
   function setCaptions(enabled: boolean) {
+    userChoseSubtitle = true
     captions = enabled
     syncTracks()
   }
@@ -450,6 +485,7 @@ export function createPlaybackTracks(
     selectSubtitle,
     preferredAudioStream,
     prepareSubtitles,
+    restoreLateSubtitle,
     setCaptions,
     subtitlePreference,
     checkAudioSelection,

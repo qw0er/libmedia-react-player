@@ -20,6 +20,7 @@ import type {
   ExternalSubtitleTrack,
   LibmediaAudioSelection,
   LibmediaErrorReason,
+  LibmediaExternalSubtitleLoader,
   LibmediaPlaybackPreferences,
   LibmediaPlaybackSnapshot,
   LibmediaPlaybackStatus,
@@ -43,6 +44,7 @@ export function usePlayback(
   sourceFormat: string | undefined,
   mediaRequest: LibmediaRequestOptions | undefined,
   externalSubtitles: readonly ExternalSubtitleTrack[],
+  loadExternalSubtitles: LibmediaExternalSubtitleLoader | undefined,
   initialPositionMs: number | undefined,
   initialPreferences: LibmediaPlaybackPreferences | undefined,
   events: LibmediaPlayerEvents,
@@ -117,6 +119,7 @@ export function usePlayback(
         sourceFormat,
         mediaRequest: activeRequest,
         externalSubtitles,
+        loadExternalSubtitles,
         initialPositionMs: activePosition,
         initialPlaybackPreferences: {
           ...initialPreferences,
@@ -141,6 +144,7 @@ export function usePlayback(
           setMedia(media)
           setRate(next.player.getPlaybackRate())
         },
+        onMediaChange: setMedia,
         onDispose() {
           session.current = null
           setDesiredPlaying(undefined)
@@ -155,6 +159,7 @@ export function usePlayback(
     sourceFormat,
     activeRequest,
     externalSubtitles,
+    loadExternalSubtitles,
     activePosition,
     initialPreferences,
     restart,
