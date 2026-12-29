@@ -3,6 +3,13 @@
 All notable changes to libmedia-react-player are documented here. Release dates
 and changes are based on the corresponding Git tags and commits.
 
+## [1.8.1] - 2026-12-29
+
+### Fixed
+
+- Fixed long delays when resuming or seeking in Matroska files that store
+  the keyframe index location in a second SeekHead at the end of the file.
+
 ## [1.8.0] - 2026-12-29
 
 ### Added
