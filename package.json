@@ -17,7 +17,7 @@
   ],
   "type": "module",
   "scripts": {
-    "setup:libmedia": "git submodule update --init --recursive && npm --prefix deps/libmedia ci --ignore-scripts && npm run build:libmedia",
+    "setup:libmedia": "git submodule update --init --recursive && npm --prefix deps/libmedia ci --ignore-scripts && npm --prefix deps/libmedia/packages/cheap install --omit=dev --ignore-scripts --no-save && npm run build:libmedia",
     "build:libmedia": "npm --prefix deps/libmedia run build-avplayer-browser",
     "dev": "vite --open",
     "build": "vite build && tsc -p tsconfig.lib.json",
