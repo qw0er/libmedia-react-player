@@ -218,12 +218,17 @@ Load preferences in the host before rendering the player. Pass them in
   src={episodeUrl}
   initialPlaybackPreferences={{
     playbackRate: account.playbackRate,
+    volume: device.volume,
+    subtitleDelayMs: episode.subtitleDelayMs,
     audio: series.audio,
     subtitles: series.subtitles,
   }}
   onPlaybackPreferenceChange={({ changes }) => {
     if (changes.playbackRate !== undefined)
       saveAccountSpeed(changes.playbackRate)
+    if (changes.volume !== undefined) saveDeviceVolume(changes.volume)
+    if (changes.subtitleDelayMs !== undefined)
+      saveEpisodeSubtitleDelay(changes.subtitleDelayMs)
     if (changes.audio !== undefined)
       saveSeriesAudio(
         changes.audio === null ? null : { language: changes.audio.language },
@@ -250,6 +255,7 @@ Load preferences in the host before rendering the player. Pass them in
   `{ enabled: true }` to use the engine's default caption track.
   Set `audio: null` for silence. Omit a field to keep the default. Playback
   rates from 0.5 to 2 apply to on-demand sources.
+- Set `volume` to a value from 0 to 1. It defaults to 1.
 - Store `subtitleDelayMs` per media resource. This signed integer is the viewer's
   adjustment in milliseconds. The player adds each sidecar's own offset separately.
 - For an exact audio requirement, set `audio: { streamIndex, strict: true }`.

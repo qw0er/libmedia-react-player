@@ -3,7 +3,7 @@
 All notable changes to libmedia-react-player are documented here. Release dates
 and changes are based on the corresponding Git tags and commits.
 
-## [Unreleased]
+## [1.8.0] - 2026-12-29
 
 ### Added
 
@@ -11,11 +11,22 @@ and changes are based on the corresponding Git tags and commits.
   double-taps to skip, swipe to seek or adjust video brightness and volume,
   hold for temporary 2× playback, or lock the controls.
 
+- Let hosts append external subtitle tracks as they become available through
+  `loadExternalSubtitles`, while video loading or playback continues.
+- Let hosts restore and save volume and subtitle delay through the playback
+  preferences API.
+
 ### Changed
 
 - Allow hiding touch controls while paused. On phones, keep the
   center clear during playback and pause, move play/pause to the bottom bar,
   and use a single fullscreen button.
+
+### Fixed
+
+- Updated the bundled libmedia engine to keep playback synchronized after
+  seeks and audio track switches, preserve the video aspect ratio when resized
+  during a stall, and preserve video and subtitle layout across canvas replacement.
 
 ## [1.7.6] - 2026-12-27
 
@@ -252,6 +263,7 @@ and changes are based on the corresponding Git tags and commits.
   subtitles, a timeline, loading and buffering indicators, and keyboard controls.
 - Added playback commands and events for host applications.
 
+[1.8.0]: https://github.com/qw0er/libmedia-react-player/compare/v1.7.6...v1.8.0
 [1.7.6]: https://github.com/qw0er/libmedia-react-player/compare/v1.7.5...v1.7.6
 [1.7.5]: https://github.com/qw0er/libmedia-react-player/compare/v1.7.4...v1.7.5
 [1.7.4]: https://github.com/qw0er/libmedia-react-player/compare/v1.7.3...v1.7.4
