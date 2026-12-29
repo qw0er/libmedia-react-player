@@ -3,6 +3,20 @@
 All notable changes to libmedia-react-player are documented here. Release dates
 and changes are based on the corresponding Git tags and commits.
 
+## [Unreleased]
+
+### Added
+
+- Double-tap to play or pause on touchscreens. In fullscreen, use edge
+  double-taps to skip, swipe to seek or adjust video brightness and volume,
+  hold for temporary 2× playback, or lock the controls.
+
+### Changed
+
+- Allow hiding touch controls while paused. On phones, keep the
+  center clear during playback and pause, move play/pause to the bottom bar,
+  and use a single fullscreen button.
+
 ## [1.7.6] - 2026-12-27
 
 ### Added

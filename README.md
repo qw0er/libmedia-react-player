@@ -22,6 +22,33 @@ export default function App() {
 - **Subtitles** — Use **CC** to toggle captions. Select tracks and adjust subtitle delay in **Settings**.
 - **Keyboard** — Click anywhere in the player or tab to it. **Space** or **K** plays or pauses, **← / →** seeks five seconds, **M** mutes, **C** toggles captions, **F** toggles fullscreen, and **Esc** closes an open menu or exits page fullscreen. Click outside the player to release its shortcuts.
 
+## Touch controls
+
+Tap the central play button to start or replay a video. During playback and
+while paused, the play/pause button sits at the bottom left so the middle of
+the picture stays clear.
+
+Tap the video outside the buttons to show or hide controls, even when paused.
+Double-tap the embedded video to play or pause. Swipe vertically to scroll the
+page, or drag the timeline to seek.
+
+On touch devices, the single fullscreen button uses browser fullscreen when
+available and otherwise fills the page viewport. In fullscreen, use these
+gestures on the video surface.
+
+| Gesture                            | Action                                                                      |
+| ---------------------------------- | --------------------------------------------------------------------------- |
+| Double-tap the middle third        | Play or pause                                                               |
+| Double-tap the left or right third | Skip backward or forward by the configured interval                         |
+| Swipe horizontally                 | Preview the target time and release to seek                                 |
+| Swipe vertically on the left       | Adjust video brightness for this fullscreen session                         |
+| Swipe vertically on the right      | Adjust player volume                                                        |
+| Hold during playback               | Play at 2× until release, preserving the selected speed                     |
+| Tap the lock                       | Hide controls and disable gestures. Tap the video, then the lock, to unlock |
+
+Brightness affects the video only. The device display setting stays unchanged.
+Live streams do not support seeking or temporary speed changes.
+
 ## Screen Wake Lock
 
 On supported browsers, the player uses Screen Wake Lock to keep the screen on
@@ -137,7 +164,7 @@ Use `sourceFormat` when the URL has no file extension. The player applies `media
 | `ref`                        | `Ref<LibmediaPlayerHandle>` for playback commands                                  |
 
 The player defaults to full container width and a 16:9 ratio. Use `className`
-for responsive layout or `style` for a local override. The **Window fullscreen**
+for responsive layout or `style` for a local override. On desktop, the **Window fullscreen**
 button fills the visible page viewport while keeping the browser toolbar visible.
 Press **Esc** or select the same button to return to the embedded size. The
 **Fullscreen** button and **F** use browser fullscreen where available and fall
@@ -154,7 +181,7 @@ episode starts windowed.
 
 ### Skip interval
 
-The skip buttons and arrow keys use the same interval. Viewers can choose
+Fullscreen double-taps and arrow keys use the same interval. Viewers can choose
 5, 10, 15, or 30 seconds under **Settings → Skip interval**. A custom
 `seekStepMs` value appears alongside those choices. Invalid values use the
 5-second default.

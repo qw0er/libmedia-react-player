@@ -178,7 +178,7 @@ export function PlayerControls({
           </button>
         </div>
         <button
-          className="lmp-button"
+          className="lmp-button lmp-window-fullscreen"
           type="button"
           aria-label={windowFullscreenLabel}
           title={windowFullscreenLabel}

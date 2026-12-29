@@ -589,9 +589,9 @@ it('shares the configured skip interval across controls and keeps menu changes a
   expect(onSeekStepChange).toHaveBeenCalledExactlyOnceWith(10_000)
 
   await user.keyboard('{Escape}')
-  await user.click(
-    player.getByRole('button', { name: 'Skip forward 10 seconds' }),
-  )
+  fireEvent.keyDown(player.getByRole('slider', { name: 'Seek' }), {
+    key: 'ArrowRight',
+  })
   await waitFor(() =>
     expect(onSeeked).toHaveBeenLastCalledWith(
       expect.objectContaining({ requestedPositionMs: 10_000 }),
@@ -616,13 +616,14 @@ it('shares the configured skip interval across controls and keeps menu changes a
 
   rerender(<LibmediaPlayer {...props} src="/next" seekStepMs={2500} />)
   player = within(await readyPlayer())
+  await user.click(player.getByRole('button', { name: 'Settings' }))
   expect(
-    player.getByRole('button', { name: 'Skip forward 10 seconds' }),
+    player.getByRole('button', { name: /^Skip interval\s*10 seconds$/ }),
   ).toBeTruthy()
 
   rerender(<LibmediaPlayer {...props} src="/next" seekStepMs={1000} />)
   expect(
-    player.getByRole('button', { name: 'Skip forward 1 second' }),
+    player.getByRole('button', { name: /^Skip interval\s*1 second$/ }),
   ).toBeTruthy()
   expect(onReady).toHaveBeenCalledTimes(2)
   expect(onSeekStepChange).toHaveBeenCalledTimes(1)
@@ -742,14 +743,13 @@ it.each(['success', 'failure'])(
     const player = within(await readyPlayer())
     const controls = ref.current
     if (!controls) throw new Error('The player handle is missing.')
-    const skip = player.getByRole('button', { name: 'Skip forward 5 seconds' })
     const slider = player.getByRole('slider', { name: 'Seek' })
 
     let first!: Promise<unknown>
     act(() => {
       first = controls.seekTo(1000).catch((error: unknown) => error)
     })
-    fireEvent.click(skip)
+    fireEvent.keyDown(slider, { key: 'ArrowRight' })
     expect(controls.getSnapshot()).toMatchObject({
       positionMs: 6000,
       seeking: true,

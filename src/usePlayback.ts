@@ -229,6 +229,14 @@ export function usePlayback(
   )
   const { controls } = commands
 
+  function applyRate(current: PlaybackSession, value: number) {
+    current.player.setPlaybackRate(value)
+    const playbackRate = current.player.getPlaybackRate()
+    setRate(playbackRate)
+    current.publishState()
+    return playbackRate
+  }
+
   function changeVolume(level: number) {
     const current = session.current
     if (!current?.active || current.status === 'error') return
@@ -334,15 +342,31 @@ export function usePlayback(
       if (!current?.active || current.status === 'error') return
       current.tracks.setVolume(volume > 0 ? 0 : current.tracks.lastVolume)
     },
+    boostRate() {
+      const current = session.current
+      if (
+        !current?.active ||
+        current.status !== 'playing' ||
+        current.player.isLive()
+      )
+        return
+      const previous = current.player.getPlaybackRate()
+      // A temporary rate must never replace the host's saved preference.
+      applyRate(current, 2)
+      return () => {
+        if (current.active && current.status !== 'error')
+          applyRate(current, previous)
+      }
+    },
     changeRate(value: number) {
       const current = session.current
-      if (!current?.active || current.status === 'error') return
-      const { player } = current
-      if (player.isLive()) return
-      player.setPlaybackRate(value)
-      const playbackRate = player.getPlaybackRate()
-      setRate(playbackRate)
-      current.publishState()
+      if (
+        !current?.active ||
+        current.status === 'error' ||
+        current.player.isLive()
+      )
+        return
+      const playbackRate = applyRate(current, value)
       reportPreferenceChange(current, { playbackRate })
     },
     changeDelay(value: number) {

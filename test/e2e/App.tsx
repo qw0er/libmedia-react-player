@@ -38,6 +38,7 @@ export function App() {
     <>
       <LibmediaPlayer
         ref={player}
+        onNextEpisode={params.has('next') ? () => {} : undefined}
         src="/media"
         sourceFormat="mkv"
         initialPositionMs={startInsideSubtitle ? 2400 : undefined}

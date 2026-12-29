@@ -1,3 +1,4 @@
+import { LockKeyhole, LockKeyholeOpen } from 'lucide-react'
 import {
   useEffect,
   useId,
@@ -7,7 +8,8 @@ import {
   useState,
 } from 'react'
 import { BitmapSubtitles } from './components/BitmapSubtitles'
-import { CenterControls } from './components/PlaybackButtons'
+import { PlayButton } from './components/PlaybackButtons'
+import { PlaybackSurface } from './components/PlaybackSurface'
 import { PlayerControls } from './components/PlayerControls'
 import { PlayerPanel } from './components/PlayerPanel'
 import {
@@ -259,9 +261,21 @@ function Playback({
   useScreenWakeLock(root, status === 'playing')
   const loaded = media && status !== 'error'
   if (status === 'error' && pageFullscreen) setPageFullscreenMode(undefined)
+  const fullscreen = nativeFullscreen || pageFullscreen
+  const interactive = loaded && (playing || transportStatus === 'paused')
+  const [locked, setLocked] = useState(false)
+  const [brightness, setBrightness] = useState(1)
+  const [pausedHidden, setPausedHidden] = useState(false)
+  if ((!fullscreen || !interactive) && locked) setLocked(false)
+  if (!fullscreen && brightness !== 1) setBrightness(1)
+  if (
+    pausedHidden &&
+    (transportStatus !== 'paused' || panelOpen || scrub !== undefined)
+  )
+    setPausedHidden(false)
   const holdControls = !playing || panelOpen || scrub !== undefined
   if (holdControls && idle) setIdle(false)
-  const visible = holdControls || !idle
+  const visible = !pausedHidden && (holdControls || !idle)
   const buffering = playback.buffering && scrub === undefined
   const showSpinner = status === 'loading' || status === 'starting' || buffering
 
@@ -371,6 +385,7 @@ function Playback({
   }, [holdControls, idle])
 
   function revealControls() {
+    setPausedHidden(false)
     setIdle(false)
     window.clearTimeout(hideTimer.current)
     hideTimer.current = undefined
@@ -505,7 +520,7 @@ function Playback({
       if (
         byPointer &&
         active instanceof HTMLElement &&
-        active.closest('.lmp-controls, .lmp-center-controls')
+        active.closest('.lmp-controls, .lmp-center')
       ) {
         stage.current?.focus({ preventScroll: true })
       }
@@ -566,6 +581,8 @@ function Playback({
       style={style}
       data-page-fullscreen={pageFullscreen || undefined}
       data-visible={visible}
+      data-locked={locked || undefined}
+      data-fullscreen={fullscreen || undefined}
       data-panel-open={panelOpen}
       onBlur={(event) => {
         if (
@@ -600,7 +617,15 @@ function Playback({
         {styles}
       </style>
       <div className="lmp-stage" ref={stage} tabIndex={-1}>
-        <div className="lmp-viewport" ref={playback.viewport} />
+        <div
+          className="lmp-viewport"
+          ref={playback.viewport}
+          style={
+            brightness === 1
+              ? undefined
+              : { filter: `brightness(${brightness})` }
+          }
+        />
         {bitmapSubtitle &&
           captions &&
           selectedSubtitle &&
@@ -628,21 +653,45 @@ function Playback({
             />
           )}
 
-        {loaded && (playing || transportStatus === 'paused') && (
-          <button
-            className="lmp-surface"
-            type="button"
-            tabIndex={-1}
-            aria-label={playing ? labels.pause : labels.play}
-            onClick={() => {
-              if (pointerType.current === 'touch') {
-                if (visible) {
-                  window.clearTimeout(hideTimer.current)
-                  setIdle(true)
-                } else revealControls()
-              } else play()
+        {interactive && (
+          <PlaybackSurface
+            key={`${fullscreen}-${locked}`}
+            playback={playback}
+            fullscreen={fullscreen}
+            locked={locked}
+            brightness={brightness}
+            onBrightness={setBrightness}
+            seekStepMs={seekStepMs}
+            onPlay={play}
+            onToggle={() => {
+              if (!visible) revealControls()
+              else if (!playing) setPausedHidden(true)
+              else {
+                window.clearTimeout(hideTimer.current)
+                setIdle(true)
+              }
             }}
           />
+        )}
+        {interactive && fullscreen && !panelOpen && (
+          <button
+            className="lmp-lock lmp-button"
+            type="button"
+            aria-label={locked ? labels.unlockControls : labels.lockControls}
+            onClick={() => {
+              setLocked(!locked)
+              if (!locked) {
+                if (playing) setIdle(true)
+                else setPausedHidden(true)
+              } else revealControls()
+            }}
+          >
+            {locked ? (
+              <LockKeyhole aria-hidden="true" />
+            ) : (
+              <LockKeyholeOpen aria-hidden="true" />
+            )}
+          </button>
         )}
 
         {status === 'error' && (
@@ -651,15 +700,12 @@ function Playback({
           </div>
         )}
 
-        {loaded && (!playing || !media?.live) && (
-          <CenterControls
+        {loaded && (status === 'ready' || status === 'ended') && (
+          <PlayButton
+            className="lmp-center"
             status={transportStatus}
-            seekBlocked={playback.seekBlocked}
-            time={time}
-            seekDuration={media?.live ? 0 : duration}
-            seekStepMs={seekStepMs}
-            onPlay={play}
-            onSeek={playback.seek}
+            disabled={playback.seekBlocked}
+            onClick={play}
           />
         )}
 
@@ -673,7 +719,7 @@ function Playback({
           </div>
         )}
 
-        {loaded && (
+        {loaded && !locked && (
           <>
             <PlayerControls
               playback={playback}

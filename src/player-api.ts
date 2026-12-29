@@ -298,6 +298,9 @@ export interface LibmediaControlLabels {
   seek: string
   mute: string
   unmute: string
+  brightness?: string
+  lockControls?: string
+  unlockControls?: string
   volume: string
   live: string
   subtitles: string

@@ -251,7 +251,11 @@ test('offers separate window and browser fullscreen controls', async ({
 })
 
 test.describe('touch controls', () => {
-  test.use({ hasTouch: true, viewport: { width: 390, height: 844 } })
+  test.use({
+    hasTouch: true,
+    isMobile: true,
+    viewport: { width: 390, height: 844 },
+  })
 
   test.beforeEach(async ({ page }) => {
     await page.goto('/test/e2e/')
@@ -262,10 +266,207 @@ test.describe('touch controls', () => {
     await expect(
       page.getByText('First fixture cue', { exact: true }),
     ).toBeVisible()
-    await page.locator('.lmp-center').tap()
+    await page.locator('.lmp-transport').tap()
     await expect
       .poll(() => playbackState(page))
       .toMatchObject({ status: 'paused' })
+  })
+
+  test('keeps touch targets separate with a next episode at 320px', async ({
+    page,
+  }) => {
+    await page.setViewportSize({ width: 320, height: 680 })
+    await page.goto('/test/e2e/?next')
+    await expect(page.locator('.lmp-next-episode')).toBeVisible()
+    await expect(page.locator('.lmp-transport')).toBeHidden()
+    await expect(page.locator('.lmp-window-fullscreen')).toBeHidden()
+    const center = await page.locator('.lmp-center').boundingBox()
+    const timeline = await page.locator('.lmp-timeline').boundingBox()
+    const options = await page.locator('.lmp-options').boundingBox()
+    if (!center || !timeline || !options) throw new Error('Missing controls')
+    expect(center.y + center.height).toBeLessThanOrEqual(timeline.y)
+    expect(center.y).toBeGreaterThanOrEqual(options.y + options.height)
+    await page.locator('.lmp-center').tap()
+    await expect(page.locator('.lmp-transport')).toHaveAttribute(
+      'aria-label',
+      'Pause',
+    )
+    await expect(page.locator('.lmp-center')).toHaveCount(0)
+    await page.locator('.lmp-transport').tap()
+    await expect(page.locator('.lmp-transport')).toHaveAttribute(
+      'aria-label',
+      'Play',
+    )
+    await expect(page.locator('.lmp-center')).toHaveCount(0)
+    await expect(page.locator('.lmp-surface')).toBeVisible()
+    await page.locator('.lmp-surface').tap()
+    await page.locator('.lmp-surface').tap()
+    await expect(page.locator('.libmedia-player')).toHaveAttribute(
+      'data-status',
+      'playing',
+    )
+  })
+
+  test('hides paused controls and double taps to resume inline', async ({
+    page,
+  }) => {
+    const player = page.locator('.libmedia-player')
+    const surface = page.locator('.lmp-surface')
+    await expect(surface).toHaveCSS(
+      '-webkit-tap-highlight-color',
+      'rgba(0, 0, 0, 0)',
+    )
+    const tap = () => surface.tap({ position: { x: 30, y: 70 } })
+    await tap()
+    await expect(player).toHaveAttribute('data-visible', 'false')
+    await expect(player).toHaveAttribute('data-status', 'paused')
+    await tap()
+    await tap()
+    await expect(player).toHaveAttribute('data-status', 'playing')
+  })
+
+  async function enterFullscreen(page: Page) {
+    await page.getByRole('button', { name: 'Fullscreen', exact: true }).tap()
+    await expect(page.locator('.lmp-lock')).toBeVisible()
+    await expect(page.locator('.lmp-surface')).toHaveCSS('touch-action', 'none')
+  }
+
+  test('keeps the fullscreen exit reachable on an overflowing page without native fullscreen', async ({
+    page,
+  }) => {
+    await page.evaluate(() => {
+      Object.defineProperty(document, 'fullscreenEnabled', { value: false })
+      document.body.appendChild(document.createElement('div')).style.width =
+        '700px'
+    })
+    await enterFullscreen(page)
+    await expect(page.locator('.lmp-stage')).toHaveCSS('width', '390px')
+    await page
+      .getByRole('button', { name: 'Exit fullscreen', exact: true })
+      .tap()
+    await expect(page.locator('.libmedia-player')).not.toHaveAttribute(
+      'data-fullscreen',
+      'true',
+    )
+  })
+
+  test('seeks by double tap and locks fullscreen controls', async ({
+    page,
+  }) => {
+    await enterFullscreen(page)
+    const tap = () => page.touchscreen.tap(340, 250)
+    await tap()
+    await tap()
+    await expect
+      .poll(() => readOutput<LibmediaSeekEvent>(page, 'seek'))
+      .toMatchObject({ requestedPositionMs: expect.any(Number) })
+    const seek = await readOutput<LibmediaSeekEvent>(page, 'seek')
+    expect(seek?.requestedPositionMs).toBeGreaterThanOrEqual(5000)
+    await page.locator('.lmp-lock').tap()
+    await expect(page.locator('.lmp-controls')).toBeHidden()
+    await tap()
+    await expect(page.locator('.lmp-lock')).toHaveAttribute(
+      'aria-label',
+      'Unlock controls',
+    )
+    await page.locator('.lmp-lock').tap()
+    await expect(page.locator('.lmp-controls')).toBeVisible()
+    await expect(page.locator('.libmedia-player')).toHaveAttribute(
+      'data-status',
+      'paused',
+    )
+  })
+
+  async function touchDriver(page: Page) {
+    const session = await page.context().newCDPSession(page)
+    return (
+      type: 'touchStart' | 'touchMove' | 'touchEnd' | 'touchCancel',
+      x?: number,
+      y?: number,
+    ) =>
+      session.send('Input.dispatchTouchEvent', {
+        type,
+        touchPoints: x === undefined ? [] : [{ x, y: y ?? 250 }],
+      })
+  }
+
+  test('leaves vertical scrolling to the page when embedded', async ({
+    page,
+  }) => {
+    await page.addStyleTag({ content: 'body { min-height: 200vh }' })
+    const touch = await touchDriver(page)
+    await touch('touchStart', 45, 125)
+    await touch('touchMove', 45, 75)
+    await touch('touchMove', 45, 25)
+    await touch('touchEnd')
+    await expect
+      .poll(() =>
+        page.evaluate(() => window.visualViewport?.pageTop ?? window.scrollY),
+      )
+      .toBeGreaterThan(0)
+    await expect(page.locator('.libmedia-player')).toHaveAttribute(
+      'data-visible',
+      'true',
+    )
+    await expect(page.locator('.lmp-viewport')).toHaveCSS('filter', 'none')
+    await expect(page.getByTestId('seek')).toBeEmpty()
+  })
+
+  test('previews a fullscreen swipe, cancels or commits only on release', async ({
+    page,
+  }) => {
+    await enterFullscreen(page)
+    const touch = await touchDriver(page)
+    for (const end of ['touchCancel', 'touchEnd'] as const) {
+      await touch('touchStart', 60)
+      await touch('touchMove', 220)
+      await expect(page.locator('.lmp-gesture')).toContainText('/ 0:12')
+      await expect(page.getByTestId('seek')).toBeEmpty()
+      await touch(end)
+      await expect(page.locator('.lmp-gesture')).toHaveCount(0)
+    }
+    await expect
+      .poll(() => readOutput<LibmediaSeekEvent>(page, 'seek'))
+      .toBeDefined()
+  })
+
+  test('changes video brightness and volume on opposite sides', async ({
+    page,
+  }) => {
+    await enterFullscreen(page)
+    const touch = await touchDriver(page)
+    for (const [x, label] of [
+      [55, 'Video brightness'],
+      [340, 'Volume'],
+    ] as const) {
+      await touch('touchStart', x)
+      await touch('touchMove', x, 350)
+      await expect(page.locator('.lmp-gesture')).toContainText(label)
+      await touch('touchEnd')
+    }
+    await expect(page.locator('.lmp-viewport')).not.toHaveCSS('filter', 'none')
+    await page
+      .getByRole('button', { name: 'Exit fullscreen', exact: true })
+      .tap()
+    await expect(page.locator('.lmp-viewport')).toHaveCSS('filter', 'none')
+  })
+
+  test('restores playback speed after a hold or cancellation', async ({
+    page,
+  }) => {
+    await enterFullscreen(page)
+    await page.locator('.lmp-transport').tap()
+    const touch = await touchDriver(page)
+    for (const end of ['touchEnd', 'touchCancel'] as const) {
+      await touch('touchStart', 60)
+      await expect
+        .poll(() => playbackState(page))
+        .toMatchObject({ playbackRate: 2 })
+      await touch(end)
+      await expect
+        .poll(() => playbackState(page))
+        .toMatchObject({ playbackRate: 1, status: 'playing' })
+    }
   })
 
   test('keeps the portrait controls after rotating to landscape', async ({
@@ -296,7 +497,7 @@ test.describe('touch controls', () => {
       .toMatchObject({ status: 'paused' })
     await expect(firstCue).toBeHidden()
 
-    await page.locator('.lmp-center').tap()
+    await page.locator('.lmp-transport').tap()
     await expect(secondCue).toBeVisible()
     const captions = page.getByRole('button', {
       name: 'Subtitles',

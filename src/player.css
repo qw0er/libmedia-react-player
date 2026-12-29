@@ -26,6 +26,7 @@
 }
 
 .lmp-stage {
+  -webkit-tap-highlight-color: transparent;
   position: absolute;
   inset: 0;
   container-type: inline-size;
@@ -33,16 +34,21 @@
   overflow: hidden;
 }
 
-.libmedia-player[data-page-fullscreen] > .lmp-stage {
+.libmedia-player[data-fullscreen] > .lmp-stage {
   --lmp-safe-top: env(safe-area-inset-top, 0px);
   --lmp-safe-right: env(safe-area-inset-right, 0px);
   --lmp-safe-bottom: env(safe-area-inset-bottom, 0px);
   --lmp-safe-left: env(safe-area-inset-left, 0px);
+}
+
+.libmedia-player[data-page-fullscreen] > .lmp-stage {
   position: fixed;
   z-index: 2147483647;
   inset: 0;
   box-sizing: border-box;
   width: auto;
+  /* A mobile host can overflow horizontally beyond the visible viewport. */
+  max-width: 100vw;
   height: var(--lmp-page-height, 100%);
   margin: 0;
   padding: 0;
@@ -70,6 +76,16 @@
   inset: 0;
   width: 100%;
   height: 100%;
+}
+
+.lmp-surface {
+  touch-action: manipulation;
+}
+
+.libmedia-player[data-fullscreen] .lmp-surface {
+  touch-action: none;
+  -webkit-touch-callout: none;
+  user-select: none;
 }
 
 .lmp-viewport {
@@ -121,32 +137,19 @@
   outline: none;
 }
 
-.lmp-center-controls {
+.libmedia-player .lmp-center {
   position: absolute;
   top: 50%;
   left: 50%;
   display: grid;
-  grid-auto-flow: column;
-  align-items: center;
-  gap: clamp(6px, 3cqw, 20px);
-  transform: translate(-50%, -50%);
-  transition: opacity 150ms ease;
-  pointer-events: none;
-}
-
-.libmedia-player .lmp-center-controls button {
   place-items: center;
+  width: clamp(48px, 9cqw, 68px);
   aspect-ratio: 1;
+  transform: translate(-50%, -50%);
   border-radius: 50%;
   background: rgb(14 15 18 / 80%);
   transition: background 150ms ease;
   touch-action: manipulation;
-  pointer-events: auto;
-}
-
-.libmedia-player .lmp-center {
-  display: grid;
-  width: clamp(48px, 9cqw, 68px);
 }
 
 .lmp-center svg {
@@ -154,57 +157,11 @@
   height: 60%;
 }
 
-.libmedia-player
-  .lmp-center-controls
-  button:not(:disabled, [aria-disabled="true"]):is(:hover, :active) {
+.libmedia-player .lmp-center:where(:enabled):is(:hover, :active) {
   background: rgb(35 37 43 / 95%);
 }
 
-.libmedia-player .lmp-skip {
-  display: var(--lmp-touch-transport, none);
-  width: clamp(44px, 8cqw, 52px);
-}
-
-.lmp-skip > * {
-  grid-area: 1 / 1;
-}
-
-.lmp-skip svg {
-  width: 27px;
-  height: 27px;
-}
-
-.lmp-skip span {
-  padding-top: 2px;
-  font-size: 11px;
-  font-weight: 650;
-}
-
-.lmp-skip:where([data-wide-step]) > * {
-  grid-area: auto;
-}
-
-.lmp-skip:where([data-wide-step]) svg {
-  width: 18px;
-  height: 18px;
-  align-self: end;
-}
-
-.lmp-skip:where([data-wide-step]) span {
-  max-width: 100%;
-  overflow: hidden;
-  align-self: start;
-  padding-top: 0;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-
-.libmedia-player:is([data-status="playing"], [data-status="paused"])
-  .lmp-center-controls {
-  display: var(--lmp-touch-transport, none);
-}
-
-.libmedia-player[data-panel-open="true"] .lmp-center-controls {
+.libmedia-player[data-panel-open="true"] .lmp-center {
   visibility: hidden;
 }
 
@@ -267,26 +224,14 @@
   transition: opacity 150ms ease;
 }
 
-.libmedia-player[data-visible="false"]:not(
-    :has(:is(.lmp-controls, .lmp-center-controls) :focus-visible)
-  )
-  :is(.lmp-controls, .lmp-center-controls) {
+.libmedia-player[data-visible="false"]:not(:has(.lmp-controls :focus-visible))
+  .lmp-controls {
   opacity: 0;
-}
-
-.libmedia-player[data-visible="false"]:not(
-    :has(:is(.lmp-controls, .lmp-center-controls) :focus-visible)
-  )
-  :is(.lmp-controls, .lmp-center-controls button) {
   pointer-events: none;
 }
 
-.libmedia-player[data-visible="false"]:not(
-  :has(:is(.lmp-controls, .lmp-center-controls) :focus-visible)
-),
-.libmedia-player[data-visible="false"]:not(
-    :has(:is(.lmp-controls, .lmp-center-controls) :focus-visible)
-  )
+.libmedia-player[data-visible="false"]:not(:has(.lmp-controls :focus-visible)),
+.libmedia-player[data-visible="false"]:not(:has(.lmp-controls :focus-visible))
   .lmp-surface {
   cursor: none;
 }
@@ -321,7 +266,13 @@
   height: 21px;
 }
 
-.libmedia-player .lmp-button:is(:hover, [aria-expanded="true"]) {
+@media (hover: hover) {
+  .libmedia-player .lmp-button:hover {
+    background: rgb(255 255 255 / 13%);
+  }
+}
+
+.libmedia-player .lmp-button:is(:active, [aria-expanded="true"]) {
   background: rgb(255 255 255 / 13%);
 }
 
@@ -515,15 +466,58 @@
   white-space: nowrap;
 }
 
+.lmp-gesture {
+  position: absolute;
+  z-index: 3;
+  top: max(calc(8px + var(--lmp-safe-top, 0px)), 18%);
+  left: 50%;
+  transform: translateX(-50%);
+  padding: 8px 16px;
+  border-radius: 24px;
+  background: rgb(14 15 18 / 84%);
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+  pointer-events: none;
+}
+
+.libmedia-player .lmp-lock {
+  display: none;
+  position: absolute;
+  z-index: 3;
+  top: calc(4px + var(--lmp-safe-top, 0px));
+  left: calc(8px + var(--lmp-safe-left, 0px));
+  background: rgb(14 15 18 / 65%);
+  border-radius: 50%;
+}
+
+.libmedia-player[data-locked][data-visible="true"] .lmp-lock {
+  display: inline-flex;
+}
+
 @media (pointer: coarse) {
+  .libmedia-player[data-visible="true"] .lmp-lock {
+    display: inline-flex;
+  }
+
+  .libmedia-player .lmp-window-fullscreen {
+    display: none;
+  }
+
   .lmp-stage {
     --lmp-touch-layout: true;
   }
 }
 
 @container (max-width: 480px) or style(--lmp-touch-layout: true) {
-  .lmp-center-controls {
-    --lmp-touch-transport: grid;
+  .libmedia-player .lmp-center {
+    /* Center between the 48px header and the 76px timeline and toolbar. */
+    top: calc(
+      50% -
+      14px +
+      (var(--lmp-safe-top, 0px) - var(--lmp-safe-bottom, 0px)) /
+      2
+    );
   }
 
   .libmedia-player .lmp-controls {
@@ -540,6 +534,15 @@
     pointer-events: none;
   }
 
+  .lmp-row {
+    gap: 0;
+  }
+
+  .lmp-row .lmp-time {
+    font-size: 13px;
+    padding-inline: 4px;
+  }
+
   .lmp-current-chapter {
     max-width: none;
   }
@@ -548,11 +551,8 @@
     height: 32px;
   }
 
-  .libmedia-player:is(
-      [data-visible="true"],
-      :has(:is(.lmp-controls, .lmp-center-controls) :focus-visible)
-    )
-    :is(.lmp-row, .lmp-options, .lmp-timeline) {
+  .libmedia-player:is([data-visible="true"], :has(.lmp-controls :focus-visible))
+    :is(.lmp-row button, .lmp-timeline) {
     pointer-events: auto;
   }
 
@@ -560,15 +560,30 @@
     position: absolute;
     top: calc(4px + var(--lmp-safe-top, 0px));
     right: calc(8px + var(--lmp-safe-right, 0px));
+    background: rgb(14 15 18 / 54%);
+    border-radius: 24px;
   }
 
-  .libmedia-player
-    :is(.lmp-transport:not(:has(+ .lmp-next-episode)), .lmp-volume) {
+  .libmedia-player:is([data-status="ready"], [data-status="ended"])
+    .lmp-transport,
+  .libmedia-player .lmp-volume {
     display: none;
   }
 
   .libmedia-player[data-panel-open="true"] .lmp-controls {
     visibility: hidden;
+  }
+}
+
+@container (max-width: 350px) {
+  .lmp-next-episode ~ .lmp-time .lmp-current-chapter {
+    display: none;
+  }
+}
+
+@container (max-width: 320px) {
+  .libmedia-player .lmp-center {
+    width: 44px;
   }
 }
 
